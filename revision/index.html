@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réviser – M. Labbé</title>
+<style>
+  :root {
+    --c: #E36C0A;          /* couleur de la matière (changée par le script) */
+    --c-clair: #FDE9D9;
+    --vert: #2E7D32; --vert-clair: #E3F2E4;
+    --rouge: #C62828; --rouge-clair: #FBE4E4;
+    --texte: #222; --gris: #6b6b6b; --fond: #F6F5F2; --carte: #fff;
+    --rayon: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+         color: var(--texte); background: var(--fond); line-height: 1.4; }
+  button { font: inherit; cursor: pointer; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px; }
+
+  header { background: var(--c); color: #fff; padding: 12px 14px; }
+  header .wrap { padding: 0 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge { background: rgba(255,255,255,.22); border-radius: 999px; padding: 2px 10px; font-size: .85em; font-weight: 600; white-space: nowrap; }
+  header h1 { font-size: 1.05em; margin: 0; flex: 1; min-width: 200px; }
+  header .accueil { background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 8px; padding: 4px 10px; font-size: .85em; }
+
+  h2 { font-size: 1.15em; margin: 6px 0 12px; }
+  .bloc { background: var(--carte); border-radius: var(--rayon); padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .petit { font-size: .88em; color: var(--gris); }
+
+  /* Choix des parties */
+  .parties { display: flex; flex-direction: column; gap: 6px; }
+  .partie { display: flex; align-items: center; gap: 10px; border: 2px solid #ddd; border-radius: 10px; padding: 8px 10px; background: #fff; text-align: left; }
+  .partie.on { border-color: var(--c); background: var(--c-clair); }
+  .partie .coche { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #bbb; flex: none; display: grid; place-items: center; font-weight: 700; color: #fff; }
+  .partie.on .coche { background: var(--c); border-color: var(--c); }
+  .partie .nb { margin-left: auto; font-size: .85em; color: var(--gris); white-space: nowrap; }
+
+  /* Gros boutons de mode */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 540px) { .modes { grid-template-columns: 1fr; } }
+  .mode { background: #fff; border: 2px solid var(--c); border-radius: var(--rayon); padding: 14px; text-align: left; }
+  .mode .ico { font-size: 1.8em; }
+  .mode b { display: block; font-size: 1.1em; color: var(--c); margin: 4px 0; }
+  .mode:hover, .mode:focus-visible { background: var(--c-clair); }
+  .nbq { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .nbq button { border: 2px solid var(--c); background: #fff; color: var(--c); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+  .nbq button:hover { background: var(--c); color: #fff; }
+
+  .btn { border: none; border-radius: 10px; padding: 12px 18px; font-weight: 600; font-size: 1em; }
+  .btn-c { background: var(--c); color: #fff; }
+  .btn-l { background: #fff; color: var(--c); border: 2px solid var(--c); }
+  .btn-vert { background: var(--vert); color: #fff; }
+  .btn-rouge { background: var(--rouge); color: #fff; }
+  .rangee { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+  .rangee .btn { flex: 1; min-width: 140px; }
+
+  /* Barre de progression */
+  .prog { display: flex; justify-content: space-between; align-items: center; font-size: .9em; color: var(--gris); margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+  .barre { height: 8px; background: #e4e2dd; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .barre > div { height: 100%; background: var(--c); transition: width .3s; }
+  .pastille { display: inline-block; padding: 1px 8px; border-radius: 99px; font-weight: 600; font-size: .9em; }
+  .p-vert { background: var(--vert-clair); color: var(--vert); }
+  .p-rouge { background: var(--rouge-clair); color: var(--rouge); }
+
+  /* Carte-éclair qui se retourne */
+  .scene { perspective: 1200px; }
+  .flash { display: grid; position: relative; transition: transform .45s; transform-style: preserve-3d; cursor: pointer; min-height: 230px; }
+  .flash.retournee { transform: rotateY(180deg); }
+  .face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+          background: #fff; border-radius: var(--rayon); padding: 22px 20px; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+          display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-top: 6px solid var(--c); }
+  .face.dos { transform: rotateY(180deg); border-top-color: var(--vert); }
+  .face .etiq { position: absolute; top: 10px; left: 14px; font-size: .78em; color: var(--gris); text-align: left; right: 14px; }
+  .face .txt { font-size: 1.3em; font-weight: 600; margin-top: 14px; }
+  .face.dos .txt { font-weight: 400; font-size: 1.15em; }
+  .face .aide { margin-top: 16px; font-size: .82em; color: var(--gris); }
+
+  /* QCM */
+  .question { font-size: 1.2em; font-weight: 600; margin: 4px 0 14px; }
+  .choix { display: flex; flex-direction: column; gap: 8px; }
+  .choix button { text-align: left; background: #fff; border: 2px solid #d6d6d6; border-radius: 10px; padding: 11px 14px; display: flex; gap: 10px; align-items: flex-start; }
+  .choix button:hover:not(:disabled) { border-color: var(--c); background: var(--c-clair); }
+  .choix .lettre { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #eee; display: grid; place-items: center; font-weight: 700; font-size: .9em; }
+  .choix button.juste { border-color: var(--vert); background: var(--vert-clair); }
+  .choix button.juste .lettre { background: var(--vert); color: #fff; }
+  .choix button.fausse { border-color: var(--rouge); background: var(--rouge-clair); }
+  .choix button.fausse .lettre { background: var(--rouge); color: #fff; }
+  .choix button:disabled { cursor: default; color: inherit; }
+  .correction { margin-top: 12px; padding: 12px 14px; border-radius: 10px; }
+  .correction.ok { background: var(--vert-clair); }
+  .correction.ko { background: var(--rouge-clair); }
+
+  .score { font-size: 2.4em; font-weight: 800; color: var(--c); text-align: center; margin: 4px 0; }
+  .liste-err { padding-left: 0; list-style: none; margin: 0; }
+  .liste-err li { border-left: 4px solid var(--rouge); padding: 6px 10px; margin-bottom: 8px; background: #fff7f7; border-radius: 0 8px 8px 0; }
+  .niveaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+  .niv { border: 3px solid var(--n); background: var(--n-clair); border-radius: var(--rayon); padding: 14px 6px; font-size: 1.5em; font-weight: 800; color: var(--n); }
+  .niv:hover { filter: brightness(.96); }
+  .niv.on { background: var(--n); color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+  .bloc.niveau { border-top: 6px solid var(--c); }
+  .badge.niveau { background: var(--n); border: 2px solid #fff; }
+  .groupe { margin-top: 14px; }
+  .groupe h3 { font-size: 1em; margin: 0 0 8px; padding: 4px 10px; border-radius: 6px; color: #fff; display: inline-block; }
+  .chap { display: block; width: 100%; text-align: left; margin-bottom: 8px; background: #fff; border: 2px solid; border-radius: 10px; padding: 11px 14px; font-weight: 600; }
+  .chap:hover { filter: brightness(.97); }
+  .chap .petit { font-weight: 400; display: block; }
+  .erreur { color: var(--rouge); }
+  kbd { background: #eee; border-radius: 4px; padding: 0 5px; font-size: .9em; }
+
+  /* ---------- Mode classe ---------- */
+  .mode-large { grid-column: 1 / -1; }
+  body.cl-on .wrap { max-width: 1280px; }
+  body.cl-on main.wrap { padding-top: 10px; }
+  .cl-equipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .cl-equipes input { width: 100%; font: inherit; padding: 8px 10px; border: 3px solid var(--eq); border-radius: 10px; font-weight: 600; }
+  .cl-reglage { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 14px; }
+  .cl-reglage button { border: 2px solid var(--c); background: #fff; color: var(--c); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+  .cl-reglage button.on { background: var(--c); color: #fff; }
+  .cl-haut { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; color: var(--gris); font-weight: 600; }
+  .cl-haut .outils { display: flex; gap: 6px; }
+  .cl-haut .outils button { background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 4px 10px; font-size: .9em; }
+  .cl-chrono { height: 14px; background: #e4e2dd; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+  .cl-chrono > div { height: 100%; background: var(--c); transition: width 1s linear, background .3s; }
+  .cl-chrono.urgent > div { background: var(--rouge); }
+  .cl-q { background: #fff; border-radius: var(--rayon); padding: 18px 22px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.1);
+          font-size: clamp(1.3em, 3.2vw, 2.5em); font-weight: 700; margin-bottom: 14px; position: relative; }
+  .cl-q .cl-sec { position: absolute; right: 12px; top: 8px; font-size: .45em; color: var(--gris); }
+  .cl-q .cl-temps { display: inline-block; min-width: 2.2em; margin-left: 10px; padding: 0 10px; border-radius: 99px; background: var(--c); color: #fff; font-size: .7em; vertical-align: middle; }
+  .cl-rep { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .cl-rep { grid-template-columns: 1fr; } }
+  .cl-rep div { border-radius: var(--rayon); padding: 14px 16px; color: #fff; font-weight: 700; font-size: clamp(1em, 2.2vw, 1.6em);
+                display: flex; align-items: center; gap: 12px; min-height: 80px; transition: opacity .3s, transform .3s; }
+  .cl-rep .forme { font-size: 1.4em; flex: none; width: 1.4em; text-align: center; }
+  .cl-rep .r0 { background: #E21B3C; } .cl-rep .r1 { background: #1368CE; } .cl-rep .r2 { background: #C98A00; } .cl-rep .r3 { background: #26890C; }
+  .cl-rep.revele div { opacity: .25; }
+  .cl-rep.revele div.juste { opacity: 1; transform: scale(1.03); box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--vert); }
+  .cl-rep.revele div.juste::after { content: "✔"; margin-left: auto; font-size: 1.4em; }
+  .cl-expli { margin-top: 12px; background: var(--vert-clair); border-radius: 10px; padding: 10px 14px; font-size: clamp(1em, 1.6vw, 1.25em); }
+  .cl-qui { margin-top: 12px; }
+  .cl-qui p { margin: 0 0 6px; font-weight: 600; }
+  .cl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cl-chip { border: 3px solid var(--eq); background: #fff; color: var(--eq); border-radius: 99px; padding: 8px 16px; font-weight: 700; font-size: 1.05em; }
+  .cl-chip.on { background: var(--eq); color: #fff; }
+  .cl-chip.on::before { content: "✔ "; }
+  .cl-classement { display: flex; flex-direction: column; gap: 8px; }
+  .cl-ligne { display: grid; grid-template-columns: 2.2em minmax(90px, 200px) 1fr 3em; align-items: center; gap: 10px; font-weight: 700; font-size: clamp(1em, 2vw, 1.4em); }
+  .cl-ligne .barre2 { height: 34px; background: #e4e2dd; border-radius: 8px; overflow: hidden; }
+  .cl-ligne .barre2 > div { height: 100%; background: var(--eq); width: 0; transition: width .9s ease-out; border-radius: 8px; }
+  .cl-ligne .pts { text-align: right; }
+  .cl-ligne .plus { color: var(--vert); font-size: .8em; }
+  .cl-podium { display: flex; justify-content: center; align-items: flex-end; gap: 12px; margin: 10px 0 18px; }
+  .cl-marche { width: min(30%, 200px); text-align: center; font-weight: 800; }
+  .cl-marche .socle { background: var(--eq); color: #fff; border-radius: 10px 10px 0 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: 2em; animation: monte .8s ease-out both; }
+  .cl-marche .nom { margin-bottom: 6px; font-size: clamp(.95em, 2vw, 1.3em); }
+  @keyframes monte { from { transform: scaleY(0); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+  .confetti { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 50; pointer-events: none; animation: tombe linear forwards; }
+  @keyframes tombe { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* ---------- Duel ---------- */
+  .du-arena { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .du-joueur { background: #fff; border: 4px solid var(--j); border-radius: var(--rayon); padding: 12px; display: flex; flex-direction: column; gap: 8px; transition: box-shadow .3s; }
+  .du-joueur.gagne { box-shadow: 0 0 0 6px var(--vert-clair), 0 0 18px var(--vert); }
+  .du-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .du-nom { background: var(--j); color: #fff; border-radius: 99px; padding: 3px 12px; font-weight: 800; }
+  .du-score { font-size: 1.8em; font-weight: 800; color: var(--j); }
+  .du-q { font-weight: 700; font-size: clamp(1.05em, 2vw, 1.5em); text-align: center; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+  .du-rep { display: flex; flex-direction: column; gap: 6px; }
+  .du-rep button { text-align: left; background: #fff; border: 2px solid #d6d6d6; border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; font-size: clamp(.95em, 1.4vw, 1.1em); }
+  .du-rep button:hover:not(:disabled) { border-color: var(--j); }
+  .du-rep .touche { flex: none; min-width: 28px; height: 28px; border-radius: 6px; background: var(--j); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .du-rep button.juste { border-color: var(--vert); background: var(--vert-clair); }
+  .du-rep button.fausse { border-color: var(--rouge); background: var(--rouge-clair); }
+  .du-rep button:disabled { cursor: default; color: inherit; }
+  .du-etat { text-align: center; font-weight: 700; min-height: 1.4em; }
+  .du-centre { text-align: center; margin: 10px 0; }
+  .du-centre .cl-expli { text-align: left; }
+  .du-joueur.bloque .du-rep button:not(.fausse):not(.juste) { opacity: .45; }
+  @media (hover: none) { .du-rep .touche { display: none; } }
+  .du-rep button, .cl-chip, .btn { -webkit-tap-highlight-color: transparent; }
+  .du-rep button:focus { outline: none; }
+  /* Téléphone / tablette en portrait : appareil posé à plat, le joueur 1 lit à l'envers */
+  @media (max-width: 760px) and (orientation: portrait) {
+    .du-arena { grid-template-columns: 1fr; }
+    .du-joueur.j0 { transform: rotate(180deg); }
+    .du-arena .du-centre { order: 1; margin: 0; }
+    .du-arena .j1 { order: 2; }
+    /* version compacte pour que tout tienne sur l'écran du téléphone */
+    body.cl-on.du-on > header { display: none; }
+    body.du-on main.wrap { padding: 6px; }
+    body.du-on .cl-haut { margin-bottom: 4px; font-size: .85em; }
+    body.du-on .du-arena { gap: 6px; }
+    .du-joueur { padding: 7px 8px; gap: 5px; border-width: 3px; }
+    .du-tete .petit { display: none; }
+    .du-score { font-size: 1.3em; }
+    .du-nom { font-size: .85em; }
+    .du-q { font-size: .95em; min-height: 0; }
+    .du-rep { gap: 4px; }
+    .du-rep button { padding: 6px 9px; font-size: .85em; border-radius: 8px; }
+    .du-etat { font-size: .85em; min-height: 1.1em; }
+    .du-centre .cl-expli { font-size: .85em; padding: 6px 10px; margin-top: 0; }
+    .du-centre .rangee { margin-top: 6px; }
+    .du-centre .btn { padding: 9px 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge" id="badge">Révisions</span>
+    <h1 id="titre">Chargement…</h1>
+    <button class="accueil" id="btnChap" hidden>← Chapitres</button>
+    <button class="accueil" id="btnMenu" hidden>↩ Entraînements</button>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Réglages ---------- */
+  var COULEURS = {
+    "histoire":   ["#E36C0A", "#FDE9D9"],
+    "géographie": ["#2E7D32", "#E3F2E4"],
+    "geographie": ["#2E7D32", "#E3F2E4"],
+    "emc":        ["#1F5FAD", "#E1EBF7"]
+  };
+  var DOSSIER = "chapitres/";
+  var NIVEAUX = ["6e", "5e", "3e"];                       // niveaux proposés sur l'accueil
+  var COULEURS_NIVEAUX = {                                  // couleur de chaque classe
+    "6e": ["#0A9AD6", "#E1F4FC"],   // bleu ciel (différent du bleu foncé de l'EMC)
+    "5e": ["#7B2FA6", "#F1E6F7"],   // violet
+    "4e": ["#2E8B57", "#E3F2EA"],
+    "3e": ["#C0262D", "#FBE5E6"]    // rouge
+  };
+  function couleurNiveau(n) { return COULEURS_NIVEAUX[n] || ["#333", "#eee"]; }
+  var MATIERES = ["Histoire", "Géographie", "EMC"];        // ordre d'affichage
+
+  /* ---------- Outils ---------- */
+  var app = document.getElementById("app");
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function md(t) { // **gras** + tableaux de lignes
+    var lignes = Array.isArray(t) ? t : [t];
+    return lignes.map(function (l) { return esc(l).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }).join("<br>");
+  }
+  function sansMd(t) { return (Array.isArray(t) ? t.join(" ") : t).replace(/\*\*/g, ""); }
+  function melange(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function h(html) { app.innerHTML = html; window.scrollTo(0, 0); }
+  function $(sel) { return app.querySelector(sel); }
+  function $$(sel) { return Array.prototype.slice.call(app.querySelectorAll(sel)); }
+
+  /* Mémoire locale (reste dans le navigateur de l'élève, rien n'est envoyé) */
+  var memoire = {
+    lire: function (cle) { try { return JSON.parse(localStorage.getItem(cle)) || []; } catch (e) { return []; } },
+    ecrire: function (cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- Chargement ---------- */
+  var params = new URLSearchParams(location.search);
+  var idChap = params.get("chap");
+  var C = null, Q = [], partiesOn = [], cleRevoir = "";
+
+  function charger(src, ok, ko) {
+    var s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = ko;
+    document.head.appendChild(s);
+  }
+
+  if (idChap && /^[a-z0-9-]+$/.test(idChap)) {
+    charger(DOSSIER + idChap + ".js", demarrer, function () { erreur("Chapitre introuvable : « " + idChap + " »."); });
+  } else {
+    charger(DOSSIER + "liste.js", accueilGeneral, function () { erreur("Aucun chapitre indiqué."); });
+  }
+
+  function erreur(msg) {
+    document.getElementById("titre").textContent = "Révisions";
+    h('<div class="bloc erreur">' + esc(msg) + "</div>");
+  }
+
+  function appliquerCouleur(matiere) {
+    var c = COULEURS[(matiere || "").toLowerCase()] || COULEURS.histoire;
+    document.documentElement.style.setProperty("--c", c[0]);
+    document.documentElement.style.setProperty("--c-clair", c[1]);
+  }
+
+  /* Page d'accueil sans chapitre : choix du niveau puis du chapitre */
+  function accueilGeneral() {
+    var L = window.LISTE_CHAPITRES || [];
+    var cleNiv = "revision:niveau";
+    var niv = params.get("niveau");
+    if (NIVEAUX.indexOf(niv) < 0) { try { niv = localStorage.getItem(cleNiv); } catch (e) { niv = null; } }
+    if (NIVEAUX.indexOf(niv) < 0) niv = null;
+    document.getElementById("badge").textContent = "M. Labbé";
+    document.getElementById("titre").textContent = "Réviser mes leçons";
+
+    function afficher() {
+      var cn = couleurNiveau(niv);
+      document.documentElement.style.setProperty("--c", niv ? cn[0] : "#333");
+      document.documentElement.style.setProperty("--c-clair", niv ? cn[1] : "#eee");
+      var html = '<div class="bloc"><h2>1. Choisis ton niveau</h2><div class="niveaux">' +
+        NIVEAUX.map(function (n) {
+          var c = couleurNiveau(n);
+          return '<button class="niv' + (n === niv ? " on" : "") + '" data-n="' + n + '" style="--n:' + c[0] + ";--n-clair:" + c[1] + '">' + n + "</button>";
+        }).join("") +
+        "</div></div>";
+      if (niv) {
+        var chs = L.filter(function (c) { return c.niveau === niv; });
+        html += '<div class="bloc niveau"><h2>2. Choisis ton chapitre de ' + esc(niv) + "</h2>";
+        if (!chs.length) html += '<p class="petit">Pas encore de chapitre en ' + esc(niv) + ". Reviens bientôt !</p>";
+        var autres = MATIERES.map(function (m) { return m.toLowerCase(); });
+        MATIERES.concat(["Autre"]).forEach(function (m) {
+          var g = chs.filter(function (c) {
+            var cm = (c.matiere || "").toLowerCase();
+            return m === "Autre" ? autres.indexOf(cm) < 0 : cm === m.toLowerCase();
+          });
+          if (!g.length) return;
+          var col = COULEURS[m.toLowerCase()] || ["#555", "#eee"];
+          html += '<div class="groupe"><h3 style="background:' + col[0] + '">' + esc(m) + "</h3>" +
+            g.map(function (c) {
+              return '<button class="chap" style="border-color:' + col[0] + ";background:" + col[1] + '" data-id="' + esc(c.id) + '">' + esc(c.titre) +
+                     (c.sousTitre ? '<span class="petit">' + esc(c.sousTitre) + "</span>" : "") + "</button>";
+            }).join("") + "</div>";
+        });
+        html += "</div>";
+      }
+      h(html);
+      $$(".niv").forEach(function (b) {
+        b.onclick = function () { niv = b.dataset.n; try { localStorage.setItem(cleNiv, niv); } catch (e) {} afficher(); };
+      });
+      $$(".chap").forEach(function (b) {
+        b.onclick = function () { location.search = "?chap=" + encodeURIComponent(b.dataset.id); };
+      });
+    }
+    afficher();
+  }
+
+  function demarrer() {
+    C = window.CHAPITRE;
+    if (!C || !C.parties) return erreur("Le fichier du chapitre est mal formé.");
+    appliquerCouleur(C.matiere);
+    var badge = document.getElementById("badge");
+    badge.textContent = C.niveau + " · " + C.matiere;
+    badge.classList.add("niveau");
+    badge.style.setProperty("--n", couleurNiveau(C.niveau)[0]);
+    document.getElementById("titre").textContent = C.titreCourt || C.titre;
+    document.title = C.niveau + " " + C.matiere + " – " + (C.titreCourt || C.titre);
+    cleRevoir = "revision:" + C.id + ":aRevoir";
+    Q = [];
+    C.parties.forEach(function (p, ip) {
+      p.questions.forEach(function (q, iq) { Q.push({ id: ip + "-" + iq, ip: ip, partie: p.titre, q: q.q, r: q.r, bonne: q.bonne, faux: q.faux }); });
+    });
+    partiesOn = C.parties.map(function () { return true; });
+    var bm = document.getElementById("btnMenu");
+    bm.onclick = menu;
+    var bc = document.getElementById("btnChap");
+    bc.hidden = false;
+    bc.onclick = function () { location.search = "?niveau=" + encodeURIComponent(C.niveau); };
+    menu();
+  }
+
+  function selection() { return Q.filter(function (x) { return partiesOn[x.ip]; }); }
+
+  /* ---------- Menu du chapitre ---------- */
+  function boutonMenu(visible) { document.getElementById("btnMenu").hidden = !visible; }
+
+  function menu() {
+    boutonMenu(false);   // déjà sur le menu du chapitre : le bouton ne servirait à rien
+    document.onkeydown = null;
+    quitterClasse();
+    var aRevoir = memoire.lire(cleRevoir).filter(function (id) { return Q.some(function (x) { return x.id === id; }); });
+    h(
+      '<div class="bloc"><h2>1. Choisis ce que tu veux réviser</h2><div class="parties">' +
+      C.parties.map(function (p, i) {
+        return '<button class="partie' + (partiesOn[i] ? " on" : "") + '" data-i="' + i + '"><span class="coche">✓</span><span>' +
+               esc(p.titre) + '</span><span class="nb">' + p.questions.length + " q.</span></button>";
+      }).join("") +
+      '</div><p class="petit" id="total"></p></div>' +
+      '<div class="bloc"><h2>2. Choisis ton entraînement</h2><div class="modes">' +
+        '<button class="mode" id="mCartes"><span class="ico">🃏</span><b>Cartes-éclair</b>' +
+          '<span class="petit">Lis la question, cherche la réponse dans ta tête, retourne la carte. Les cartes ratées reviennent jusqu\'à ce que tu les saches.</span></button>' +
+        '<div class="mode" style="cursor:default"><span class="ico">✅</span><b>QCM</b>' +
+          '<span class="petit">Une seule bonne réponse parmi 4. Combien de questions ?</span>' +
+          '<div class="nbq"><button data-n="10">10</button><button data-n="20">20</button><button data-n="0">Toutes</button></div></div>' +
+        '<button class="mode" id="mClasse"><span class="ico">🏆</span><b>Mode classe</b>' +
+          '<span class="petit">Pour le vidéoprojecteur : les équipes s\'affrontent sur les questions du QCM, avec un compte à rebours et un classement.</span></button>' +
+        '<button class="mode" id="mDuel"><span class="ico">⚔️</span><b>Duel</b>' +
+          '<span class="petit">Deux joueurs sur le même écran (clavier, tablette ou téléphone) : le premier qui trouve la bonne réponse marque le point.</span></button>' +
+      "</div></div>" +
+      (aRevoir.length ?
+        '<div class="bloc"><h2>🔁 Tes cartes à revoir</h2><p class="petit">Tu as <b>' + aRevoir.length +
+        "</b> question(s) ratée(s) lors de tes dernières révisions (cartes ou QCM).</p>" +
+        '<div class="rangee" style="justify-content:flex-start"><button class="btn btn-c" id="mRevoir">' + (aRevoir.length > 1 ? "Revoir ces " + aRevoir.length + " cartes" : "Revoir cette carte") +
+        '</button><button class="btn btn-l" id="mOublier">Tout effacer</button></div></div>' : "")
+    );
+    function majTotal() {
+      var n = selection().length;
+      $("#total").textContent = n ? n + " questions sélectionnées." : "⚠️ Sélectionne au moins une partie.";
+    }
+    majTotal();
+    $$(".partie").forEach(function (b) {
+      b.onclick = function () { var i = +b.dataset.i; partiesOn[i] = !partiesOn[i]; b.classList.toggle("on", partiesOn[i]); majTotal(); };
+    });
+    $("#mCartes").onclick = function () { if (selection().length) cartes(selection()); };
+    $("#mClasse").onclick = function () { if (selection().length) classeReglages(); };
+    $("#mDuel").onclick = function () { if (selection().length) duelReglages(); };
+    $$(".nbq button").forEach(function (b) {
+      b.onclick = function () { var s = selection(); if (!s.length) return; var n = +b.dataset.n; qcm(melange(s).slice(0, n || s.length)); };
+    });
+    if ($("#mRevoir")) {
+      $("#mRevoir").onclick = function () { cartes(Q.filter(function (x) { return aRevoir.indexOf(x.id) >= 0; }), true); };
+      $("#mOublier").onclick = function () { memoire.ecrire(cleRevoir, []); menu(); };
+    }
+  }
+
+  function ajouterRevoir(id) { var a = memoire.lire(cleRevoir); if (a.indexOf(id) < 0) { a.push(id); memoire.ecrire(cleRevoir, a); } }
+  function retirerRevoir(id) { memoire.ecrire(cleRevoir, memoire.lire(cleRevoir).filter(function (x) { return x !== id; })); }
+
+  /* ---------- Cartes-éclair ---------- */
+  function cartes(liste, modeRevoir) {
+    boutonMenu(true);
+    var pile = melange(liste), total = liste.length, sues = 0, rates = {}, vues = {};
+    var retournee = false;
+
+    function afficher() {
+      if (!pile.length) return finCartes();
+      var x = pile[0]; retournee = false;
+      var fait = total - pile.filter(function (y, i) { return pile.indexOf(y) === i; }).length;
+      h(
+        '<div class="prog"><span>Carte ' + Math.min(fait + 1, total) + " / " + total + '</span><span><span class="pastille p-vert">✔ ' + sues +
+        '</span> <span class="pastille p-rouge">↻ ' + Object.keys(rates).length + "</span></span></div>" +
+        '<div class="barre"><div style="width:' + Math.round(100 * fait / total) + '%"></div></div>' +
+        '<div class="scene"><div class="flash" id="flash">' +
+          '<div class="face"><div class="etiq">' + esc(x.partie) + '</div><div class="txt">' + esc(x.q) + '</div><div class="aide">Clique sur la carte (ou <kbd>Espace</kbd>) pour la retourner</div></div>' +
+          '<div class="face dos"><div class="etiq">' + esc(x.q) + '</div><div class="txt">' + md(x.r) + "</div></div>" +
+        "</div></div>" +
+        '<div class="rangee" id="actions"><button class="btn btn-c" id="bVoir">Voir la réponse</button></div>'
+      );
+      $("#flash").onclick = retourner;
+      $("#bVoir").onclick = retourner;
+    }
+    function retourner() {
+      if (retournee) { $("#flash").classList.remove("retournee"); retournee = false; return; }
+      retournee = true;
+      $("#flash").classList.add("retournee");
+      $("#actions").innerHTML = '<button class="btn btn-rouge" id="bNon">😕 À revoir</button><button class="btn btn-vert" id="bOui">😀 Je savais</button>';
+      $("#bNon").onclick = function (e) { e.stopPropagation(); repondre(false); };
+      $("#bOui").onclick = function (e) { e.stopPropagation(); repondre(true); };
+    }
+    function repondre(ok) {
+      var x = pile.shift();
+      var premiereFois = !vues[x.id]; vues[x.id] = true;
+      if (ok) {
+        sues++;
+        if (premiereFois) retirerRevoir(x.id);
+      } else {
+        rates[x.id] = x; ajouterRevoir(x.id);
+        pile.splice(Math.min(3, pile.length), 0, x); // revient 3 cartes plus loin
+      }
+      afficher();
+    }
+    function finCartes() {
+      document.onkeydown = null;
+      var r = Object.keys(rates).map(function (k) { return rates[k]; });
+      h('<div class="bloc" style="text-align:center"><div style="font-size:2.5em">🎉</div><h2>Paquet terminé !</h2>' +
+        "<p>" + total + " cartes révisées · <b>" + (total - r.length) + "</b> sues du premier coup.</p></div>" +
+        (r.length ? '<div class="bloc"><h2>À retravailler (' + r.length + ")</h2><p class=\"petit\">Elles sont gardées dans « Tes cartes à revoir ».</p><ul class=\"liste-err\">" +
+          r.map(function (x) { return "<li><b>" + esc(x.q) + "</b><br>" + md(x.r) + "</li>"; }).join("") + "</ul></div>" : "") +
+        '<div class="rangee">' + (r.length ? '<button class="btn btn-c" id="bRates">' + (r.length > 1 ? "Revoir les " + r.length + " ratées" : "Revoir la ratée") + "</button>" : "") +
+        '<button class="btn btn-l" id="bEncore">Recommencer</button><button class="btn btn-l" id="bMenu">Menu</button></div>');
+      if ($("#bRates")) $("#bRates").onclick = function () { cartes(r, true); };
+      $("#bEncore").onclick = function () { cartes(liste, modeRevoir); };
+      $("#bMenu").onclick = menu;
+    }
+    document.onkeydown = function (e) {
+      if (!$("#flash")) return;
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!retournee) retourner(); }
+      else if (retournee && (e.key === "1" || e.key === "ArrowLeft")) repondre(false);
+      else if (retournee && (e.key === "2" || e.key === "ArrowRight")) repondre(true);
+    };
+    afficher();
+  }
+
+  /* ---------- QCM ---------- */
+  function propositions(x) {
+    var bonne = x.bonne || sansMd(x.r);
+    var faux;
+    if (x.faux && x.faux.length >= 3) {
+      faux = melange(x.faux).slice(0, 3);
+    } else { // pas de mauvaises réponses écrites : on prend les bonnes réponses d'autres questions
+      var autres = Q.filter(function (y) { return y.id !== x.id; }).map(function (y) { return { t: y.bonne || sansMd(y.r), p: y.ip === x.ip }; })
+                    .filter(function (o) { return o.t !== bonne; });
+      autres = melange(autres).sort(function (a, b) { return b.p - a.p; });
+      faux = (x.faux || []).concat(autres.map(function (o) { return o.t; })).slice(0, 3);
+    }
+    return melange([{ t: bonne, ok: true }].concat(faux.map(function (t) { return { t: t, ok: false }; })));
+  }
+
+  function qcm(liste) {
+    boutonMenu(true);
+    var i = 0, points = 0, erreurs = [], repondu = false;
+    function afficher() {
+      if (i >= liste.length) return finQcm();
+      var x = liste[i], props = propositions(x); repondu = false;
+      h('<div class="prog"><span>Question ' + (i + 1) + " / " + liste.length + '</span><span class="pastille p-vert">' + points + " bonne(s)</span></div>" +
+        '<div class="barre"><div style="width:' + Math.round(100 * i / liste.length) + '%"></div></div>' +
+        '<div class="bloc"><div class="petit">' + esc(x.partie) + '</div><div class="question">' + esc(x.q) + '</div><div class="choix">' +
+        props.map(function (p, k) { return '<button data-k="' + k + '"><span class="lettre">' + "ABCD"[k] + "</span><span>" + esc(p.t) + "</span></button>"; }).join("") +
+        '</div><div id="corr"></div></div><div class="rangee" id="suite"></div>');
+      $$(".choix button").forEach(function (b) {
+        b.onclick = function () { choisir(+b.dataset.k); };
+      });
+      function choisir(k) {
+        if (repondu || !props[k]) return; repondu = true;
+        var ok = props[k].ok;
+        $$(".choix button").forEach(function (b, j) {
+          b.disabled = true;
+          if (props[j].ok) b.classList.add("juste");
+          else if (j === k) b.classList.add("fausse");
+        });
+        if (ok) points++; else { erreurs.push(x); ajouterRevoir(x.id); }
+        $("#corr").innerHTML = '<div class="correction ' + (ok ? "ok" : "ko") + '"><b>' + (ok ? "✔ Bonne réponse !" : "✘ Raté.") + "</b><br>" + md(x.r) + "</div>";
+        $("#suite").innerHTML = '<button class="btn btn-c" id="bSuiv">' + (i + 1 < liste.length ? "Question suivante →" : "Voir mon score") + "</button>";
+        $("#bSuiv").onclick = function () { i++; afficher(); };
+        $("#bSuiv").focus();
+      }
+      afficher.choisir = choisir;
+    }
+    function finQcm() {
+      document.onkeydown = null;
+      var n = liste.length, sur20 = Math.round(20 * points / n);
+      var msg = points === n ? "Parfait ! 🏆" : sur20 >= 16 ? "Très bien ! 👏" : sur20 >= 10 ? "C'est bien, continue ! 💪" : "Encore un effort : refais tes erreurs ! 📚";
+      h('<div class="bloc" style="text-align:center"><h2>Résultat</h2><div class="score">' + points + " / " + n + "</div>" +
+        "<p>soit environ <b>" + sur20 + "/20</b> · " + msg + "</p></div>" +
+        (erreurs.length ? '<div class="bloc"><h2>Tes erreurs (' + erreurs.length + ')</h2><p class="petit">Elles sont ajoutées à « Tes cartes à revoir ».</p><ul class="liste-err">' +
+          erreurs.map(function (x) { return "<li><b>" + esc(x.q) + "</b><br>" + md(x.r) + "</li>"; }).join("") + "</ul></div>" : "") +
+        '<div class="rangee">' + (erreurs.length ? '<button class="btn btn-c" id="bErr">Refaire mes erreurs</button>' : "") +
+        '<button class="btn btn-l" id="bNouv">Nouveau QCM</button><button class="btn btn-l" id="bMenu">Menu</button></div>');
+      if ($("#bErr")) $("#bErr").onclick = function () { qcm(melange(erreurs)); };
+      $("#bNouv").onclick = function () { qcm(melange(selection()).slice(0, n)); };
+      $("#bMenu").onclick = menu;
+    }
+    document.onkeydown = function (e) {
+      if (!repondu && /^[1-4a-dA-D]$/.test(e.key) && afficher.choisir) {
+        var k = isNaN(+e.key) ? "abcd".indexOf(e.key.toLowerCase()) : +e.key - 1;
+        afficher.choisir(k);
+      }
+    };
+    afficher();
+  }
+
+  /* ---------- Mode classe (vidéoprojecteur) ---------- */
+  var CL_COULEURS = ["#1E88E5", "#E53935", "#F9A825", "#43A047", "#8E24AA", "#FB8C00"];
+  var CL_FORMES = ["▲", "◆", "●", "■"];
+  var cl = { equipes: [], nbEq: 4, nbQ: 10, temps: 20, son: true, minuteur: null };
+
+  function quitterClasse() {
+    if (cl.minuteur) { clearInterval(cl.minuteur); cl.minuteur = null; }
+    document.body.classList.remove("cl-on", "du-on");
+    $$confetti().forEach(function (c) { c.remove(); });
+  }
+  function $$confetti() { return Array.prototype.slice.call(document.querySelectorAll(".confetti")); }
+
+  /* Petits sons générés par le navigateur (aucun fichier) */
+  var audio = null;
+  function bip(freq, duree, type) {
+    if (!cl.son) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.15, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duree);
+      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + duree);
+    } catch (e) {}
+  }
+  function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { bip(f, 0.25, "triangle"); }, i * 140); }); }
+
+  function pleinEcran() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) {}
+  }
+  function barreOutils() {
+    return '<div class="outils">' +
+      (document.fullscreenEnabled ? '<button id="clFs" title="Plein écran">⛶ Plein écran</button>' : "") +
+      '<button id="clSon">' + (cl.son ? "🔊" : "🔇") + '</button><button id="clQuit">✕ Quitter</button></div>';
+  }
+  function brancherOutils() {
+    if ($("#clFs")) $("#clFs").onclick = pleinEcran;
+    $("#clSon").onclick = function () { cl.son = !cl.son; this.textContent = cl.son ? "🔊" : "🔇"; };
+    var arme = false;
+    $("#clQuit").onclick = function () {
+      if (!arme) { arme = true; this.textContent = "Quitter ? Clique encore"; var b = this; setTimeout(function () { arme = false; b.textContent = "✕ Quitter"; }, 3000); }
+      else menu();
+    };
+  }
+
+  function classeReglages() {
+    boutonMenu(true);
+    quitterClasse();
+    document.onkeydown = null;
+    if (!cl.equipes.length) for (var k = 0; k < 6; k++) cl.equipes.push({ nom: "Équipe " + (k + 1), couleur: CL_COULEURS[k], score: 0 });
+    var dispo = selection().length;
+    function boutons(nom, valeurs, actuel, libelle) {
+      return valeurs.map(function (v) {
+        return '<button data-r="' + nom + '" data-v="' + v + '" class="' + (v === actuel ? "on" : "") + '">' + libelle(v) + "</button>";
+      }).join("");
+    }
+    function afficher() {
+      h('<div class="bloc"><h2>🏆 Mode classe – réglages</h2>' +
+        '<p class="petit">Projette cet écran. Les équipes répondent (oral, ardoises…), tu révèles la réponse puis tu coches les équipes qui ont juste. ' + dispo + ' questions disponibles dans les parties choisies.</p>' +
+        "<b>Nombre d'équipes</b><div class=\"cl-reglage\">" + boutons("eq", [2, 3, 4, 5, 6], cl.nbEq, String) + "</div>" +
+        '<div class="cl-equipes">' + cl.equipes.slice(0, cl.nbEq).map(function (e, i) {
+          return '<input data-i="' + i + '" maxlength="20" style="--eq:' + e.couleur + '" value="' + esc(e.nom) + '">';
+        }).join("") + "</div>" +
+        '<b style="display:block;margin-top:14px">Nombre de questions</b><div class="cl-reglage">' +
+          boutons("q", [10, 15, 20, 0], cl.nbQ, function (v) { return v ? String(v) : "Toutes (" + dispo + ")"; }) + "</div>" +
+        '<b>Temps par question</b><div class="cl-reglage">' +
+          boutons("t", [10, 20, 30, 45, 0], cl.temps, function (v) { return v ? v + " s" : "Sans chrono"; }) + "</div>" +
+        '<b>Son</b><div class="cl-reglage">' + boutons("s", [1, 0], cl.son ? 1 : 0, function (v) { return v ? "🔊 Activé" : "🔇 Coupé"; }) + "</div>" +
+        '<div class="rangee"><button class="btn btn-l" id="clRetour">← Retour</button><button class="btn btn-c" id="clGo">▶ Lancer la partie</button></div></div>');
+      $$(".cl-equipes input").forEach(function (inp) {
+        inp.oninput = function () { cl.equipes[+inp.dataset.i].nom = inp.value.trim() || ("Équipe " + (+inp.dataset.i + 1)); };
+      });
+      $$(".cl-reglage button").forEach(function (b) {
+        b.onclick = function () {
+          var v = +b.dataset.v, r = b.dataset.r;
+          if (r === "eq") cl.nbEq = v; else if (r === "q") cl.nbQ = v; else if (r === "t") cl.temps = v; else cl.son = !!v;
+          afficher();
+        };
+      });
+      $("#clRetour").onclick = menu;
+      $("#clGo").onclick = function () {
+        var eqs = cl.equipes.slice(0, cl.nbEq).map(function (e) { return { nom: e.nom, couleur: e.couleur, score: 0, avant: 0 }; });
+        var s = selection();
+        partieClasse(eqs, melange(s).slice(0, cl.nbQ || s.length));
+      };
+    }
+    afficher();
+  }
+
+  function partieClasse(eqs, liste) {
+    document.body.classList.add("cl-on");
+    var i = 0;
+
+    function question() {
+      if (i >= liste.length) return podium();
+      var x = liste[i], props = propositions(x), reste = cl.temps, revele = false;
+      var justes = eqs.map(function () { return false; });
+      h('<div class="cl-haut"><span>Question ' + (i + 1) + " / " + liste.length + " · " + esc(x.partie) + "</span>" + barreOutils() + "</div>" +
+        (cl.temps ? '<div class="cl-chrono" id="clChrono"><div style="width:100%"></div></div>' : "") +
+        '<div class="cl-q">' + esc(x.q) + (cl.temps ? '<span class="cl-temps" id="clTemps">' + reste + "</span>" : "") + "</div>" +
+        '<div class="cl-rep" id="clRep">' + props.map(function (p, k) {
+          return '<div class="r' + k + (p.ok ? " ok" : "") + '"><span class="forme">' + CL_FORMES[k] + "</span><span>" + "ABCD"[k] + ". " + esc(p.t) + "</span></div>";
+        }).join("") + "</div>" +
+        '<div id="clApres"></div>' +
+        '<div class="rangee"><button class="btn btn-c" id="bAction">Révéler la réponse</button></div>');
+      brancherOutils();
+      $("#bAction").onclick = reveler;
+
+      if (cl.temps) {
+        cl.minuteur = setInterval(function () {
+          reste--;
+          var t = $("#clTemps"), ch = $("#clChrono");
+          if (!t || !ch) { clearInterval(cl.minuteur); return; }
+          t.textContent = Math.max(reste, 0);
+          ch.firstChild.style.width = (100 * Math.max(reste, 0) / cl.temps) + "%";
+          if (reste <= 5) { ch.classList.add("urgent"); if (reste > 0) bip(880, 0.08, "square"); }
+          if (reste <= 0) reveler();
+        }, 1000);
+      }
+
+      function reveler() {
+        if (revele) return; revele = true;
+        if (cl.minuteur) { clearInterval(cl.minuteur); cl.minuteur = null; }
+        bip(660, 0.15, "triangle"); setTimeout(function () { bip(990, 0.3, "triangle"); }, 150);
+        $("#clRep").classList.add("revele");
+        $$("#clRep div").forEach(function (d) { if (d.classList.contains("ok")) d.classList.add("juste"); });
+        $("#clApres").innerHTML = '<div class="cl-expli">' + md(x.r) + "</div>" +
+          '<div class="cl-qui"><p>Quelles équipes ont trouvé ? <span class="petit">(clique ou touches 1 à ' + eqs.length + ")</span></p><div class=\"cl-chips\">" +
+          eqs.map(function (e, k) { return '<button class="cl-chip" data-k="' + k + '" style="--eq:' + e.couleur + '">' + esc(e.nom) + "</button>"; }).join("") +
+          "</div></div>";
+        $$(".cl-chip").forEach(function (b) {
+          b.onclick = function () { var k = +b.dataset.k; justes[k] = !justes[k]; b.classList.toggle("on", justes[k]); };
+        });
+        $("#bAction").textContent = "Valider et voir le classement";
+        $("#bAction").onclick = valider;
+      }
+      function valider() {
+        eqs.forEach(function (e, k) { e.avant = e.score; if (justes[k]) e.score++; });
+        classement();
+      }
+      document.onkeydown = function (e) {
+        if (e.target.tagName === "INPUT") return;
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#bAction").click(); }
+        else if (revele && /^[1-6]$/.test(e.key) && +e.key <= eqs.length) $$(".cl-chip")[+e.key - 1].click();
+      };
+    }
+
+    function trier() {
+      return eqs.slice().sort(function (a, b) { return b.score - a.score || a.nom.localeCompare(b.nom); });
+    }
+    function rangs(t) { // ex aequo : même rang (1, 1, 3…)
+      var r = 1;
+      return t.map(function (e, k) { if (k && e.score < t[k - 1].score) r = k + 1; return r; });
+    }
+
+    function classement() {
+      var t = trier(), rg = rangs(t), max = Math.max(1, t[0].score), dernier = i + 1 >= liste.length;
+      h('<div class="cl-haut"><span>Classement après la question ' + (i + 1) + " / " + liste.length + "</span>" + barreOutils() + "</div>" +
+        '<div class="bloc"><div class="cl-classement">' + t.map(function (e, r) {
+          return '<div class="cl-ligne" style="--eq:' + e.couleur + '"><span>' + rg[r] + '.</span><span>' + esc(e.nom) +
+            '</span><div class="barre2"><div data-w="' + (100 * e.score / max) + '" style="width:' + (100 * e.avant / max) + '%"></div></div>' +
+            '<span class="pts">' + e.score + (e.score > e.avant ? ' <span class="plus">+1</span>' : "") + "</span></div>";
+        }).join("") + "</div></div>" +
+        '<div class="rangee"><button class="btn btn-c" id="bAction">' + (dernier ? "🏆 Voir le podium" : "Question suivante →") + "</button></div>");
+      brancherOutils();
+      setTimeout(function () { $$(".barre2 > div").forEach(function (d) { d.style.width = d.dataset.w + "%"; }); }, 60);
+      $("#bAction").onclick = function () { i++; question(); };
+      document.onkeydown = function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#bAction").click(); } };
+    }
+
+    function podium() {
+      var t = trier(), ordre = [1, 0, 2], hauteurs = [190, 140, 100];
+      // rangs avec ex aequo
+      var rang = rangs(t);
+      h('<div class="cl-haut"><span>Fin de la partie</span>' + barreOutils() + "</div>" +
+        '<div class="bloc"><h2 style="text-align:center;font-size:1.6em">🏆 Podium</h2><div class="cl-podium">' +
+        ordre.filter(function (k) { return t[k]; }).map(function (k) {
+          var e = t[k];
+          return '<div class="cl-marche" style="--eq:' + e.couleur + '"><div class="nom">' + esc(e.nom) + "<br>" + e.score + " pt" + (e.score > 1 ? "s" : "") + '</div>' +
+                 '<div class="socle" style="height:' + hauteurs[rang[k] - 1 < 3 ? rang[k] - 1 : 2] + 'px">' + rang[k] + "</div></div>";
+        }).join("") + "</div>" +
+        (t.length > 3 ? '<div class="cl-classement">' + t.slice(3).map(function (e, k) {
+          return '<div class="cl-ligne" style="--eq:' + e.couleur + '"><span>' + rang[k + 3] + '.</span><span>' + esc(e.nom) + '</span><span></span><span class="pts">' + e.score + "</span></div>";
+        }).join("") + "</div>" : "") +
+        '<p class="petit" style="text-align:center">' + liste.length + " questions jouées.</p></div>" +
+        '<div class="rangee"><button class="btn btn-c" id="bRejouer">↻ Nouvelle partie</button><button class="btn btn-l" id="bMenu">Menu</button></div>');
+      brancherOutils();
+      fanfare();
+      for (var c = 0; c < 80; c++) {
+        var d = document.createElement("div");
+        d.className = "confetti";
+        d.style.left = Math.random() * 100 + "vw";
+        d.style.background = CL_COULEURS[c % CL_COULEURS.length];
+        d.style.animationDuration = (2 + Math.random() * 2.5) + "s";
+        d.style.animationDelay = (Math.random() * 0.8) + "s";
+        document.body.appendChild(d);
+      }
+      setTimeout(function () { $$confetti().forEach(function (c) { c.remove(); }); }, 6000);
+      $("#bRejouer").onclick = classeReglages;
+      $("#bMenu").onclick = menu;
+      document.onkeydown = null;
+    }
+
+    question();
+  }
+
+  /* ---------- Duel (deux joueurs, même écran) ---------- */
+  var du = { noms: ["Joueur 1", "Joueur 2"], nbQ: 10 };
+  var DU_COULEURS = ["#1E88E5", "#F4511E"];
+  var DU_TOUCHES = [["a", "z", "e", "r"], ["u", "i", "o", "p"]];
+
+  function duelReglages() {
+    boutonMenu(true);
+    quitterClasse();
+    document.onkeydown = null;
+    var dispo = selection().length;
+    function afficher() {
+      h('<div class="bloc"><h2>⚔️ Duel – réglages</h2>' +
+        '<p class="petit">Le premier qui donne la bonne réponse marque 1 point. Une erreur bloque le joueur pour cette question : l\'autre peut encore répondre.</p>' +
+        "<b>Joueurs</b><div class=\"cl-equipes\" style=\"margin:8px 0 14px\">" + du.noms.map(function (n, i) {
+          return '<input data-i="' + i + '" maxlength="16" style="--eq:' + DU_COULEURS[i] + '" value="' + esc(n) + '">';
+        }).join("") + "</div>" +
+        '<b>Nombre de questions</b><div class="cl-reglage">' + [10, 15, 20, 0].map(function (v) {
+          return '<button data-v="' + v + '" class="' + (v === du.nbQ ? "on" : "") + '">' + (v ? v : "Toutes (" + dispo + ")") + "</button>";
+        }).join("") + "</div>" +
+        '<p class="petit">💻 <b>Sur ordinateur</b> : ' + esc(du.noms[0]) + ' répond avec <kbd>A</kbd> <kbd>Z</kbd> <kbd>E</kbd> <kbd>R</kbd>, ' +
+        esc(du.noms[1]) + ' avec <kbd>U</kbd> <kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd>. <kbd>Espace</kbd> = question suivante.<br>' +
+        '📱 <b>Sur tablette ou téléphone</b> : posez l\'appareil à plat entre vous (en mode portrait), chacun touche sa moitié de l\'écran.</p>' +
+        '<div class="rangee"><button class="btn btn-l" id="duRetour">← Retour</button><button class="btn btn-c" id="duGo">⚔️ Commencer le duel</button></div></div>');
+      $$(".cl-equipes input").forEach(function (inp) {
+        inp.oninput = function () { du.noms[+inp.dataset.i] = inp.value.trim() || ("Joueur " + (+inp.dataset.i + 1)); };
+      });
+      $$(".cl-reglage button").forEach(function (b) { b.onclick = function () { du.nbQ = +b.dataset.v; afficher(); }; });
+      $("#duRetour").onclick = menu;
+      $("#duGo").onclick = function () { var s = selection(); partieDuel(melange(s).slice(0, du.nbQ || s.length)); };
+    }
+    afficher();
+  }
+
+  function partieDuel(liste) {
+    document.body.classList.add("cl-on", "du-on");
+    var i = 0, scores = [0, 0];
+
+    function question() {
+      if (i >= liste.length) return finDuel();
+      var x = liste[i], props = propositions(x), bloque = [false, false], fini = false;
+      function zone(j) {
+        return '<div class="du-joueur j' + j + '" id="du' + j + '" style="--j:' + DU_COULEURS[j] + '">' +
+          '<div class="du-tete"><span class="du-nom">' + esc(du.noms[j]) + '</span><span class="petit">' + (i + 1) + " / " + liste.length +
+          '</span><span class="du-score">' + scores[j] + "</span></div>" +
+          '<div class="du-q">' + esc(x.q) + "</div>" +
+          '<div class="du-rep">' + props.map(function (p, k) {
+            return '<button data-j="' + j + '" data-k="' + k + '"><span class="touche">' + DU_TOUCHES[j][k].toUpperCase() + "</span><span>" + esc(p.t) + "</span></button>";
+          }).join("") + '</div><div class="du-etat"></div></div>';
+      }
+      h('<div class="cl-haut"><span>⚔️ Duel</span>' + barreOutils() + "</div>" +
+        '<div class="du-arena">' + zone(0) + '<div class="du-centre" id="duCentre" style="grid-column:1/-1"></div>' + zone(1) + "</div>");
+      // sur grand écran : les deux joueurs côte à côte, le centre en dessous
+      var arena = $(".du-arena");
+      if (!window.matchMedia("(max-width: 760px) and (orientation: portrait)").matches) arena.appendChild($("#duCentre"));
+      brancherOutils();
+      $$(".du-rep button").forEach(function (b) { b.onclick = function () { repondre(+b.dataset.j, +b.dataset.k); }; });
+
+      function repondre(j, k) {
+        if (fini || bloque[j] || !props[k]) return;
+        var btn = $("#du" + j + ' button[data-k="' + k + '"]');
+        if (props[k].ok) {
+          scores[j]++; fini = true;
+          btn.classList.add("juste");
+          $("#du" + j).classList.add("gagne");
+          $("#du" + j + " .du-score").textContent = scores[j];
+          $("#du" + j + " .du-etat").textContent = "✔ +1 point !";
+          $("#du" + (1 - j) + " .du-etat").textContent = "Trop tard !";
+          bip(990, 0.25, "triangle");
+          terminer();
+        } else {
+          bloque[j] = true;
+          btn.classList.add("fausse");
+          $("#du" + j).classList.add("bloque");
+          $("#du" + j + " .du-etat").textContent = "✘ Raté, tu es bloqué(e)";
+          bip(200, 0.25, "sawtooth");
+          if (bloque[0] && bloque[1]) { fini = true; terminer(); }
+        }
+      }
+      function terminer() {
+        [0, 1].forEach(function (j) {
+          $$("#du" + j + " button").forEach(function (b) { b.disabled = true; if (props[+b.dataset.k].ok) b.classList.add("juste"); });
+        });
+        if (bloque[0] && bloque[1]) $("#duCentre").innerHTML = '<div class="du-etat">Personne n\'a trouvé !</div>';
+        $("#duCentre").innerHTML += '<div class="cl-expli">' + md(x.r) + '</div><div class="rangee"><button class="btn btn-c" id="bAction">' +
+          (i + 1 < liste.length ? "Question suivante →" : "🏆 Résultat") + "</button></div>";
+        $("#bAction").onclick = function () { i++; question(); };
+      }
+      document.onkeydown = function (e) {
+        if (e.target.tagName === "INPUT") return;
+        var t = e.key.toLowerCase();
+        if ((t === " " || t === "enter") && $("#bAction")) { e.preventDefault(); $("#bAction").click(); return; }
+        for (var j = 0; j < 2; j++) { var k = DU_TOUCHES[j].indexOf(t); if (k >= 0) repondre(j, k); }
+      };
+    }
+
+    function finDuel() {
+      document.onkeydown = null;
+      var g = scores[0] === scores[1] ? -1 : (scores[0] > scores[1] ? 0 : 1);
+      h('<div class="cl-haut"><span>Fin du duel</span>' + barreOutils() + "</div>" +
+        '<div class="bloc" style="text-align:center"><div style="font-size:3em">' + (g < 0 ? "🤝" : "🏆") + "</div>" +
+        '<h2 style="font-size:1.6em">' + (g < 0 ? "Égalité !" : esc(du.noms[g]) + " gagne le duel !") + "</h2>" +
+        '<div class="du-arena" style="max-width:520px;margin:0 auto">' + [0, 1].map(function (j) {
+          return '<div class="du-joueur" style="--j:' + DU_COULEURS[j] + ';align-items:center' + (j === g ? ";box-shadow:0 0 18px var(--vert)" : "") + '"><span class="du-nom">' +
+            esc(du.noms[j]) + '</span><span class="du-score" style="font-size:2.6em">' + scores[j] + "</span></div>";
+        }).join("") + '</div><p class="petit">' + liste.length + " questions jouées.</p></div>" +
+        '<div class="rangee"><button class="btn btn-c" id="bRevanche">⚔️ Revanche</button><button class="btn btn-l" id="bReg">Réglages</button><button class="btn btn-l" id="bMenu">Menu</button></div>');
+      brancherOutils();
+      if (g >= 0) {
+        fanfare();
+        for (var c = 0; c < 60; c++) {
+          var d = document.createElement("div");
+          d.className = "confetti"; d.style.left = Math.random() * 100 + "vw";
+          d.style.background = c % 2 ? DU_COULEURS[g] : "#F9A825";
+          d.style.animationDuration = (2 + Math.random() * 2.5) + "s"; d.style.animationDelay = (Math.random() * 0.8) + "s";
+          document.body.appendChild(d);
+        }
+        setTimeout(function () { $$confetti().forEach(function (c) { c.remove(); }); }, 6000);
+      }
+      $("#bRevanche").onclick = function () { var s = selection(); partieDuel(melange(s).slice(0, liste.length)); };
+      $("#bReg").onclick = duelReglages;
+      $("#bMenu").onclick = menu;
+    }
+    question();
+  }
+})();
+</script>
+</body>
+</html>

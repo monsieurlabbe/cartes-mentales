@@ -1,0 +1,65 @@
+MOTEUR DE RÉVISION – Cartes-éclair + QCM
+=========================================
+
+CONTENU
+  index.html                               le moteur (ne change pas d'un chapitre à l'autre)
+  chapitres/liste.js                       la liste des chapitres (page d'accueil du moteur)
+  chapitres/3e-histoire-ch2-totalitarismes.js   les questions du chapitre 2
+
+MISE EN LIGNE (GitHub Pages)
+  1. Sur GitHub (compte monsieurlabbe), crée un dépôt public « revision ».
+  2. Dépose index.html et le dossier chapitres/ à la racine du dépôt
+     (Add file > Upload files, en gardant le dossier chapitres).
+  3. Settings > Pages > Branch : main / (root) > Save.
+  4. Au bout d'une minute, le moteur est en ligne. Trois façons de l'ouvrir :
+     - Accueil (l'élève choisit son niveau puis son chapitre) :
+         https://monsieurlabbe.github.io/revision/
+     - Accueil déjà réglé sur un niveau (pratique pour la page « 3e » du site) :
+         https://monsieurlabbe.github.io/revision/?niveau=3e
+     - Un chapitre directement :
+         https://monsieurlabbe.github.io/revision/?chap=3e-histoire-ch2-totalitarismes
+     Depuis un chapitre, le bouton « ← Chapitres » ramène à la liste du niveau.
+     Le site retient le dernier niveau choisi par l'élève.
+
+INTÉGRATION DANS GOOGLE SITES
+  Insérer > Intégrer > « Par URL » > colle l'adresse ci-dessus.
+  Agrandis ensuite le cadre à environ 800 pixels de haut.
+
+AJOUTER UN CHAPITRE
+  1. Copie le fichier du chapitre 2, renomme-le (minuscules, chiffres et tirets
+     seulement, ex. : 3e-histoire-ch3-seconde-guerre.js).
+  2. Change id (= le nom du fichier sans .js), niveau, matiere, titre et les questions.
+     matiere : "Histoire" (orange), "Géographie" (vert) ou "EMC" (bleu).
+  3. Ajoute une ligne dans chapitres/liste.js (avec le bon niveau : c'est ce qui
+     le range sous 6e, 5e ou 3e sur l'accueil).
+  Pour proposer un autre niveau (ex. 4e) : dans index.html, modifie la ligne
+     var NIVEAUX = ["6e", "5e", "3e"];
+  « faux » (les mauvaises réponses du QCM) est facultatif : sans lui, le moteur
+  utilise les réponses d'autres questions du chapitre.
+
+DONNÉES DES ÉLÈVES
+  Aucune donnée n'est envoyée. Les « cartes à revoir » sont gardées dans le
+  navigateur de l'élève (sur son appareil).
+
+COULEURS
+  Classes  : 6e = bleu ciel · 5e = violet · 3e = rouge
+             (accueil : boutons de niveau, bandeau ; dans un chapitre : pastille du niveau)
+  Matières : Histoire = orange · Géographie = vert · EMC = bleu foncé
+  Pour les changer : dans index.html, lignes COULEURS_NIVEAUX et COULEURS.
+
+MODE CLASSE (vidéoprojecteur)
+  Dans un chapitre : coche les parties, puis « Mode classe ».
+  Réglages : 2 à 6 équipes (noms modifiables), nombre de questions, chrono (10 à 45 s ou sans), son.
+  Pendant la partie, tout se fait au clavier :
+    Espace / Entrée = révéler la réponse, valider, question suivante
+    1 à 6           = cocher / décocher les équipes qui ont trouvé
+  1 bonne réponse = 1 point. Classement après chaque question, podium à la fin.
+  Conseil : au vidéoprojecteur, ouvre l'adresse directe du chapitre (pas la page Google Sites),
+  pour que le bouton « Plein écran » fonctionne.
+
+DUEL (deux joueurs, même écran)
+  Dans un chapitre : « Duel ». Le premier qui donne la bonne réponse marque 1 point.
+  Une erreur bloque le joueur pour la question ; l'autre peut encore répondre.
+  Ordinateur : joueur 1 = touches A Z E R, joueur 2 = U I O P, Espace = question suivante.
+  Téléphone / tablette en portrait : appareil posé à plat entre les deux joueurs,
+  la moitié du joueur 1 est retournée pour qu'il la lise en face.
