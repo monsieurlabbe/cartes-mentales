@@ -3,19 +3,20 @@
    Sujet : les dynamiques d'une aire urbaine
    ---------------------------------------------------------------------
    Parties, idées et exemples repris de la carte mentale du cours.
-   Limite : le cours ne nomme aucun lieu ; les exemples sont donc des éléments du paysage urbain
-   (grands ensembles, pavillons, tramway…), pas des lieux précis.
+   Exemple étudié en classe : l'aire urbaine de Lyon (Lyon, Villeurbanne, Meyzieu).
+   Places choisies pour les lieux : Lyon et la Part-Dieu = ville-centre ; Villeurbanne = banlieue ;
+   Meyzieu = mobilités (tramway T3 vers la Part-Dieu). À déplacer si le cours les range autrement.
    Consigne rédigée sur le modèle du DNB (pas un sujet tombé).
    Mode d'emploi du format : voir l'en-tête de chapitre-3e-H2-sujet-nazi.js
    ===================================================================== */
 const CONFIG = {
   sujet: true,
-  id: "3e-G1-sujet-aires-urbaines-1",
+  id: "3e-G1-sujet-aires-urbaines-2",
   titre: "Les aires urbaines",
-  sousTitre: "Organisation et dynamiques",
+  sousTitre: "L'exemple de Lyon",
   fichier: "G1-sujet-aires-urbaines",
   exemple: "Écris une idée, un exemple ou le titre d'une partie…",
-  consigne: "Sujet de brevet : « Décrivez l'organisation d'une aire urbaine française et expliquez ses dynamiques. » Retrouve les 3 parties du développement. Dans chaque partie : 2 à 5 idées, chacune avec un exemple. Idée + exemple = 🔑.",
+  consigne: "Sujet de brevet : « Décrivez l'organisation d'une aire urbaine française et expliquez ses dynamiques. Vous vous appuierez sur l'exemple de Lyon. » Retrouve les 3 parties du développement. Dans chaque partie : 2 à 5 idées, chacune avec un exemple. Idée + exemple = 🔑.",
   exemplePhrase: "Dans la couronne périurbaine, l'habitat pavillonnaire domine, car les habitants recherchent un cadre de vie plus calme et moins cher.",
   objectifPhrases: 3,
   afficherPolesCaches: true,
@@ -32,6 +33,11 @@ const CONFIG = {
     "Les causes de l'étalement urbain": "Ce qui pousse la ville à s'étendre sur les espaces ruraux.",
     "Les conséquences de l'étalement urbain": "Les effets de l'extension de la ville.",
     "Des acteurs qui aménagent": "Ceux qui décident, financent et transforment l'aire urbaine.",
+    "Lyon": "Ville-centre de la deuxième aire urbaine de France.",
+    "Part-Dieu": "Quartier d'affaires de Lyon, autour de sa grande gare.",
+    "Villeurbanne": "Commune de banlieue collée à Lyon, à l'est.",
+    "Meyzieu": "Commune de l'est lyonnais, reliée à la Part-Dieu par le tramway T3.",
+    "Métropole de Lyon": "Collectivité territoriale qui aménage Lyon et 58 communes voisines.",
     "quartier d'affaires": "Quartier de bureaux où se trouvent les sièges des grandes entreprises.",
     "grands ensembles": "Grands immeubles de logements construits dans les banlieues à partir des années 1950.",
     "habitat pavillonnaire": "Maisons individuelles avec jardin.",
@@ -45,7 +51,7 @@ const CONFIG = {
     "promoteurs immobiliers": "Entreprises qui construisent et vendent des logements ou des bureaux."
   },
   defis: [
-    { a: "grands ensembles", b: "habitat pavillonnaire", question: "Partie 1 : compare la banlieue et la couronne périurbaine." },
+    { a: "Part-Dieu", b: "Villeurbanne", question: "Partie 1 : compare la ville-centre et la banlieue de Lyon." },
     { a: "hausse des prix", b: "lotissements", question: "Partie 2 : montre que les habitants se déplacent dans l'aire urbaine." },
     { a: "déplacements pendulaires", b: "artificialisation des sols", question: "Partie 3 : montre que l'étalement urbain pose des problèmes." }
   ],
@@ -57,8 +63,10 @@ const CONFIG = {
       mots: [ "aire urbaine", "agglomération|pôle urbain" ],
       sousThemes: [
         { nom: "La ville-centre", reveler: [ "ville-centre", "ville centre", "centre-ville", "cœur de l'aire urbaine" ],
+          lieux: [ "*Lyon", "*Part-Dieu|La Part-Dieu|quartier de la Part-Dieu" ],
           mots: [ "*quartier d'affaires|quartiers d'affaires", "*très bien desservie|transports nombreux", "*patrimoine|monuments" ] },
         { nom: "La banlieue", reveler: [ "banlieue", "banlieues", "proche banlieue" ],
+          lieux: [ "*Villeurbanne" ],
           mots: [ "*grands ensembles|grand ensemble|immeubles", "*zones d'activités|zone d'activités", "mixité|inégalités entre quartiers" ] },
         { nom: "La couronne périurbaine", reveler: [ "couronne périurbaine", "périurbain", "espace périurbain", "couronne" ],
           mots: [ "*habitat pavillonnaire|pavillons|maisons individuelles", "*espaces agricoles|champs|espaces naturels" ] }
@@ -77,7 +85,8 @@ const CONFIG = {
         { nom: "Périurbanisation", reveler: [ "périurbanisation", "installation dans le périurbain" ],
           mots: [ "*lotissements|lotissement", "*éloignement du lieu de travail|loin du travail" ] },
         { nom: "Mobilités", reveler: [ "mobilité", "transports", "déplacements", "moyens de transport" ],
-          mots: [ "*tramway|tram", "*métro", "*RER", "*pistes cyclables|vélo", "bus", "TER" ] },
+          lieux: [ "*Meyzieu" ],
+          mots: [ "*tramway|tram|T3|tramway T3", "*métro", "*RER", "*pistes cyclables|vélo", "bus", "TER" ] },
         { nom: "Métropolisation", reveler: [ "concentration des emplois", "attractivité", "concentration des activités" ],
           mots: [ "*fonctions de commandement|sièges sociaux", "*rayonnement mondial|rayonnement international|rayonnement" ] }
       ] },
@@ -93,7 +102,7 @@ const CONFIG = {
           mots: [ "*déplacements pendulaires|migrations pendulaires|navettes", "*artificialisation des sols|artificialisation",
             "*embouteillages|temps de transport", "pollution" ] },
         { nom: "Des acteurs qui aménagent", reveler: [ "acteurs", "les acteurs", "acteurs de l'aménagement", "qui aménage" ],
-          mots: [ "*collectivités territoriales|communes|métropole|région|département", "*promoteurs immobiliers|promoteurs|entreprises",
+          mots: [ "*collectivités territoriales|communes|région|département", "*Métropole de Lyon|métropole", "*promoteurs immobiliers|promoteurs|entreprises",
             "*habitants|ménages", "État|pouvoirs publics" ] }
       ] }
   ]
