@@ -1,5 +1,5 @@
 /* =====================================================================
-   MOTEUR DES CARTES MENTALES — version 2.6
+   MOTEUR DES CARTES MENTALES — version 2.11
    Commun à toutes les cartes : ne pas modifier pour changer de chapitre.
    Chaque page de chapitre charge d'abord son fichier de contenu (CONFIG),
    puis ce moteur, qui construit toute la page.
@@ -8,12 +8,12 @@
 // Copie de la page telle qu'elle est au chargement (sert au bouton « Ouvrir en grand »)
 const SOURCE_PAGE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 if (typeof CONFIG === "undefined") {
-  document.body.insertAdjacentHTML("afterbegin", "<p style='font:16px sans-serif;color:#a00;padding:20px'>Carte mentale : le fichier du chapitre n'a pas été chargé (CONFIG introuvable).</p>");
+  document.body.insertAdjacentHTML("afterbegin", "<p style='font:16px sans-serif;color:#a00;padding:20px'>Vide ta tête : le fichier du chapitre n'a pas été chargé (CONFIG introuvable).</p>");
   return;
 }
-const MOTEUR_VERSION = "2.6";
-const CSS = "  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; }\n  body {\n    font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif;\n    background: #f4f1ea; color: #222;\n    display: flex; flex-direction: column; min-height: 480px;\n  }\n  button {\n    font: inherit; font-size: 14px; padding: 9px 13px; border-radius: 10px;\n    border: none; cursor: pointer; background: #2c3e66; color: #fff; font-weight: 600;\n    touch-action: manipulation;\n  }\n  button.secondaire { background: #e9e4d8; color: #333; }\n  button:hover { filter: brightness(1.08); }\n\n  /* ---------- Barre du haut ---------- */\n  .top { padding: 10px 12px 8px; background: #fff; border-bottom: 1px solid #e2ddd2; flex: none; }\n  .consigne { font-size: 14px; margin: 0 0 8px; color: #444; }\n  .ligne { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }\n  .ligne input {\n    flex: 1 1 200px; min-width: 0; font-size: 16px; padding: 9px 12px;\n    border: 2px solid #c9c2b3; border-radius: 10px; outline: none;\n  }\n  .ligne input:focus { border-color: #2c3e66; }\n  .outils { margin-top: 7px; }\n  .infos { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;\n           margin-top: 7px; font-size: 13.5px; min-height: 20px; }\n  #message { font-weight: 600; }\n  #message.ok { color: #1e7a3c; } #message.ko { color: #a0522d; } #message.info { color: #2c3e66; }\n  #stats { color: #666; }\n\n  /* ---------- Carte en étoile (ordinateur / tablette) ---------- */\n  #carte {\n    position: relative; flex: 1; min-height: 420px; overflow-x: hidden; overflow-y: auto;\n    background-image: radial-gradient(#d9d3c5 1px, transparent 1px); background-size: 22px 22px;\n  }\n  #liens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }\n  .noeud {\n    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);\n    transition: left .55s ease, top .55s ease; white-space: nowrap; user-select: none;\n  }\n  .centre {\n    background: #1f2a44; color: #fff; padding: 12px 20px; border-radius: 18px;\n    text-align: center; font-weight: 800; font-size: 19px; z-index: 4;\n    box-shadow: 0 6px 18px rgba(0,0,0,.25);\n  }\n  .centre { white-space: normal; max-width: 300px; line-height: 1.2; }\n  body.compact .centre { max-width: 230px; }\n  .centre small { display: block; font-weight: 500; font-size: 12.5px; opacity: .8; margin-top: 2px; }\n  .centre.bravo, .l-centre.bravo { animation: brille 1.2s ease 2; }\n  @keyframes brille { 50% { box-shadow: 0 0 0 10px rgba(240,190,60,.55); } }\n  .pole {\n    padding: 6px 11px; border-radius: 14px; font-weight: 700; font-size: 14.5px;\n    white-space: normal; max-width: 200px; width: max-content; text-align: center; line-height: 1.25;\n    color: #fff; z-index: 3; box-shadow: 0 3px 10px rgba(0,0,0,.18);\n  }\n  .pole.cache { background: #fff !important; color: #999; border: 2px dashed #bbb; box-shadow: none; font-weight: 600; }\n  .pole.indice { color: #777; font-style: italic; }\n  .anim { animation: pop .5s ease; }\n  .badge {\n    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;\n    background: rgba(255,255,255,.28); font-size: 12.5px; font-weight: 700;\n  }\n  .badge.atteint { background: #ffd54a; color: #4a3b00; }\n  .sous {\n    background: #fff; color: var(--c); border: 3px solid var(--c); border-radius: 10px;\n    padding: 4px 10px; font-weight: 700; font-size: 13.5px; z-index: 2; cursor: default;\n    box-shadow: 0 2px 6px rgba(0,0,0,.12);\n  }\n  .sous.cache { border-style: dashed; font-size: 16px; padding: 2px 12px; background: #fffdf6; }\n  .mot {\n    background: #fff; border: 2px solid #999; border-radius: 999px; padding: 4px 11px;\n    font-size: 14px; z-index: 1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.08);\n    animation: pop .45s ease;\n  }\n  .mot:hover { box-shadow: 0 2px 9px rgba(0,0,0,.22); }\n  @keyframes pop {\n    0% { transform: translate(-50%,-50%) scale(0); }\n    70% { transform: translate(-50%,-50%) scale(1.15); }\n    100% { transform: translate(-50%,-50%) scale(1); }\n  }\n\n  /* ---------- Carte en liste (téléphone) ---------- */\n  #liste { display: none; flex: 1; overflow-y: auto; padding: 10px; -webkit-overflow-scrolling: touch; }\n  body.mobile #carte { display: none; }\n  body.mobile #liste { display: block; }\n  .l-centre { background: #1f2a44; color: #fff; border-radius: 14px; padding: 10px 14px;\n              text-align: center; font-weight: 800; font-size: 17px; margin-bottom: 10px; }\n  .l-centre small { display: block; font-weight: 500; font-size: 12.5px; opacity: .8; }\n  .l-pole { background: #fff; border-radius: 12px; margin-bottom: 9px; overflow: hidden; border: 2px solid var(--c); }\n  .l-pole.cache { border: 2px dashed #bbb; }\n  .l-tete { background: var(--c); color: #fff; font-weight: 700; padding: 7px 10px; font-size: 14.5px;\n            display: flex; justify-content: space-between; align-items: center; gap: 6px; }\n  .l-pole.cache .l-tete { background: #f3f1ec; color: #999; font-weight: 600; }\n  .l-pole.cache.indice .l-tete { font-style: italic; color: #777; }\n  .l-barre { height: 5px; background: #eee; }\n  .l-barre i { display: block; height: 100%; background: var(--c); transition: width .4s; }\n  .l-mots { padding: 7px 8px 4px; display: flex; flex-wrap: wrap; gap: 6px; }\n  .l-sous { margin: 7px 8px 2px; border-left: 4px solid var(--c); padding: 2px 0 0 8px; }\n  .l-sous.cache { border-left-style: dashed; }\n  .l-sous-titre { font-weight: 700; font-size: 13.5px; color: var(--c); margin-bottom: 4px; }\n  .l-sous .l-mots { padding: 0; }\n  .l-mots .mot, #bac .mot { position: static; transform: none; animation: none; display: inline-block; margin: 0 0 4px; }\n  .l-mots .mot.nouveau { animation: popl .45s ease; }\n  @keyframes popl { 0% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }\n  .flash { animation: flash .8s ease; }\n  @keyframes flash { 30% { box-shadow: 0 0 0 5px rgba(240,190,60,.6); } }\n\n  /* ---------- Bac \"à trier\" ---------- */\n  #bac { display: none; background: #fff; border-top: 1px solid #e2ddd2; padding: 7px 12px; font-size: 13.5px; flex: none; }\n  #bac.visible { display: block; }\n  #bac .mot { border-style: dashed; margin: 2px 3px; }\n  .mot.essentiel { font-weight: 700; border-width: 3px; }\n  .mot.essentiel::before { content: \"🔑 \"; font-size: 11px; }\n  .mot.apres { background: #eef3ff; }\n  .mot.mineur { font-size: 12px; padding: 2px 8px; border-width: 1.5px; color: #444; box-shadow: none; }\n  #carte.dense .mot { font-size: 12.5px; padding: 3px 9px; }\n  #carte.dense .mot.mineur { font-size: 11px; padding: 1px 7px; }\n  #carte.dense .sous { font-size: 12px; padding: 3px 8px; }\n  #carte.dense .pole { font-size: 13px; }\n  .mot.fantome { border: 2px dashed #aaa !important; color: #888; font-style: italic; background: #f7f7f5;\n                 cursor: default; box-shadow: none; font-size: 12.5px; padding: 2px 8px; }\n  .sous.fantome { font-style: italic; opacity: .8; }\n  .sous.essentiel { border-width: 4px; font-weight: 800; }\n  .sous.essentiel::before { content: \"🔑 \"; font-size: 11px; }\n  .l-sous.essentiel .l-sous-titre::after { content: \"  🔑\"; }\n  .corr-score { background: #f4f1ea; border-radius: 10px; padding: 8px 10px; font-size: 14px; margin: 0 0 8px; }\n  .corr-pole { margin: 9px 0; font-size: 13.5px; }\n  .corr-pole h4 { margin: 0 0 3px; font-size: 14.5px; color: var(--c); }\n  .corr-pole p { margin: 2px 0 2px 12px; }\n  .corr-ok { color: #1e7a3c; font-weight: 600; }\n\n  /* ---------- Mots à bien orthographier ---------- */\n  #ortho { display: none; background: #fffaf0; border-top: 1px solid #ecd9b5; padding: 6px 12px; font-size: 13.5px; flex: none; }\n  #ortho.visible { display: block; }\n  #ortho summary { cursor: pointer; font-weight: 700; color: #8a5a00; }\n  #orthoListe { display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 6px 0 2px; max-height: 92px; overflow-y: auto; }\n  .faute s { color: #b23b2a; }\n  .faute b { color: #1e7a3c; }\n  .faute em { color: #8a7a5a; font-size: 12px; font-style: normal; }\n\n  /* ---------- Menu contextuel ---------- */\n  .menu {\n    position: fixed; z-index: 50; background: #fff; border-radius: 12px;\n    box-shadow: 0 8px 24px rgba(0,0,0,.28); padding: 8px; width: 240px; font-size: 13.5px;\n    max-height: 80vh; overflow-y: auto;\n  }\n  .menu p { margin: 2px 6px 6px; color: #555; }\n  .menu button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 7px 10px; font-size: 13.5px; }\n  .menu button.st { width: calc(100% - 16px); margin-left: 16px; background: #fff; border: 2px solid; padding: 5px 9px; }\n  .menu .suppr { background: #f6e3dc; color: #8a2d12; }\n\n  /* ---------- Fenêtre de téléchargement ---------- */\n  /* fenêtres : <dialog> natif (Échap, focus gardé dedans, fond inerte) */\n  dialog.fenetre { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;\n                   border: 0; padding: 12px; box-sizing: border-box; background: rgba(20,25,40,.6);\n                   align-items: center; justify-content: center; }\n  dialog.fenetre[open] { display: flex; }\n  dialog.fenetre::backdrop { background: transparent; }\n  .mot[role=\"button\"]:focus-visible { outline: 3px solid #2c3e66; outline-offset: 2px; }\n  .boite { background: #fff; border-radius: 14px; padding: 14px; width: min(760px, 100%);\n           max-height: 100%; overflow-y: auto; }\n  .boite h3 { margin: 0 0 8px; font-size: 17px; }\n  .boite img { width: 100%; border: 1px solid #ddd; border-radius: 8px; margin: 8px 0; }\n  .boite .aide { font-size: 12.5px; color: #666; margin: 4px 0 0; }\n\n  body.compact .pole { font-size: 13px; max-width: 165px; }\n  body.compact .mot { font-size: 12.5px; padding: 3px 9px; }\n  body.compact .sous { font-size: 12.5px; }\n  body.compact .centre { font-size: 16px; padding: 9px 14px; }\n  body.compact .centre small { font-size: 11px; }\n  /* ---------- Téléphone : la page entière défile, la saisie reste en haut ---------- */\n  .legende { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; font-size: 12.5px; color: #555; }\n  .legende:empty { display: none; }\n  .pastille { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 5px; vertical-align: -2px;\n              border: 1px solid rgba(0,0,0,.2); }\n  .pole.drapeau { padding-bottom: 11px; }\n  body.mobile .legende { font-size: 11.5px; gap: 2px 10px; margin-top: 3px; }\n  .court { display: none; }\n  body.mobile { display: block; height: auto; min-height: 0; }\n  body.mobile .top { position: sticky; top: 0; z-index: 30; padding: 6px 8px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }\n  body.mobile .consigne { font-size: 12.5px; margin: 0 0 6px; cursor: pointer; display: -webkit-box;\n    -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }\n  body.mobile .consigne::before { content: \"ℹ️ \"; }\n  body.mobile .consigne.ouverte { display: block; }\n  body.mobile .ligne { gap: 5px; }\n  body.mobile .ligne input { padding: 8px 10px; }\n  body.mobile #ajouter { padding: 8px 12px; }\n  body.mobile .outils { flex-wrap: nowrap; margin-top: 6px; }\n  body.mobile .outils button { flex: 1 1 auto; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }\n  body.mobile .long { display: none; }\n  body.mobile .court { display: inline; }\n  body.mobile .infos { font-size: 12px; margin-top: 5px; min-height: 0; }\n  body.mobile #message { flex-basis: 100%; font-size: 12.5px; }\n  body.mobile #message:empty { display: none; }\n  body.mobile #liste { overflow: visible; flex: none; padding: 8px; }\n  body.mobile .l-pole, body.mobile .l-sous { scroll-margin-top: 175px; scroll-margin-bottom: 80px; }\n  body.mobile #bac { position: sticky; bottom: 0; z-index: 25; box-shadow: 0 -2px 6px rgba(0,0,0,.1); padding: 6px 8px; }\n  body.mobile #bac > span:last-child { display: none; }\n  @media (max-width: 420px) {\n    .consigne { font-size: 13px; }\n    button { padding: 8px 10px; font-size: 13px; }\n  }\n\n  /* ---------- Pépites 💎 : contour dégradé violet-or et léger scintillement ---------- */\n  .mot.pepite { border: 2px solid transparent !important; color: #4a148c; font-weight: 700;\n    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #7b1fa2, #f9a825, #7b1fa2) border-box;\n    animation: scintille 2.8s ease-in-out infinite; }\n  .mot.pepite::before { content: \"💎 \"; font-size: 11px; }\n  @keyframes scintille { 0%, 100% { box-shadow: 0 0 0 2px rgba(249,168,37,.2), 0 0 8px rgba(123,31,162,.3); }\n                         50% { box-shadow: 0 0 0 3px rgba(249,168,37,.45), 0 0 16px rgba(123,31,162,.55); } }\n  .noeud.mot.pepite { animation: pop .45s ease, scintille 2.8s ease-in-out .45s infinite; }\n  @media (prefers-reduced-motion: reduce) { .mot.pepite, .noeud.mot.pepite { animation: none; } }\n\n  /* ---------- Mot rangé par l'élève, absent de la liste ---------- */\n  .mot.nonverif { border-style: dashed !important; }\n  .mot.nonverif::before { content: \"📌 \"; font-size: 11px; }\n\n  /* ---------- Modes de jeu ---------- */\n  .modes { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }\n  .mode { background: #fff; color: #2c3e66; border: 2px solid #c9c2b3; padding: 6px 11px; font-size: 13.5px; }\n  .mode.actif { background: #2c3e66; color: #fff; border-color: #2c3e66; }\n  .choix { display: none; margin-top: 8px; background: #f6f2ff; border: 2px solid #6a1b9a; border-radius: 12px; padding: 8px 10px; }\n  .choix.visible { display: block; animation: popl .3s ease; }\n  .choix p { margin: 0 0 6px; font-size: 14px; }\n  .choix-poles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }\n  .choix-poles button { font-size: 13px; padding: 7px 10px; }\n  .choix .annuler { font-size: 12.5px; padding: 5px 10px; }\n  button.relier { background: #ede3f7; color: #4a148c; }\n\n  /* ---------- Liens 🔗 sur la carte ---------- */\n  #liensPhrases { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }\n\n  /* ---------- Phase 2 : relier ---------- */\n  #modalRelier .aide2 { font-size: 13.5px; margin: 0 0 8px; color: #444; }\n  .choix-mots select { flex: 1 1 160px; min-width: 0; font-size: 15px; padding: 7px; border-radius: 9px; border: 2px solid #c9c2b3; }\n  .choix-mots .plus { font-weight: 800; color: #6a1b9a; }\n  #phrase { width: 100%; margin-top: 8px; font: inherit; font-size: 16px; padding: 9px 11px; border-radius: 10px;\n            border: 2px solid #c9c2b3; resize: vertical; }\n  #phrase:focus { outline: none; border-color: #6a1b9a; }\n  .connecteurs { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }\n  .puce-connecteur { background: #ede3f7; color: #4a148c; padding: 4px 9px; font-size: 12.5px; border-radius: 999px; font-weight: 600; }\n  .verifs { list-style: none; padding: 0; margin: 6px 0 10px; font-size: 13.5px; }\n  .verifs li { margin: 2px 0; }\n  .verifs li.ok { color: #1e7a3c; } .verifs li.ko { color: #666; } .verifs li.conseil { color: #8a6a12; }\n  #validerPhrase:disabled { opacity: .45; cursor: not-allowed; filter: none; }\n  .phrases, #phrasesListe { margin: 8px 0 0; padding-left: 22px; font-size: 13.5px; }\n  .phrases li, #phrasesListe li { margin: 4px 0; }\n  .phrases small, #phrasesListe small { color: #6a1b9a; }\n  .suppr-phrase { background: none; color: #a0522d; padding: 0 6px; font-size: 16px; }\n  #phrasesZone { display: none; background: #f7f1fc; border-top: 1px solid #e2d3f0; padding: 6px 12px; font-size: 13.5px; flex: none; }\n  #phrasesZone.visible { display: block; }\n  #phrasesZone summary { cursor: pointer; font-weight: 700; color: #4a148c; }\n  #phrasesListe { max-height: 110px; overflow-y: auto; }\n  body.mobile .modes { margin-top: 5px; }\n  body.mobile .mode { padding: 5px 8px; font-size: 12.5px; }\n\n  /* ---------- Drapeaux ---------- */\n  svg.drapeau { width: 18px; height: 12px; vertical-align: -1px; margin-right: 5px; border-radius: 2px;\n                box-shadow: 0 0 0 1px rgba(0,0,0,.25); }\n\n  /* ---------- Glisser-déposer ---------- */\n  .glissable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }\n  .mot.a-ranger { border: 2px dashed #6a1b9a !important; background: #f6f0fc; font-weight: 600; animation: appel 1.6s ease-in-out infinite; }\n  @keyframes appel { 50% { box-shadow: 0 0 0 4px rgba(106,27,154,.18); } }\n  .mot.parti { opacity: .35; }\n  .fantome-glisse { position: fixed !important; z-index: 100; pointer-events: none; transform: translate(-50%, -120%) scale(1.1) !important;\n                    box-shadow: 0 8px 20px rgba(0,0,0,.3) !important; animation: none !important; margin: 0 !important; }\n  body.glisse, body.glisse * { cursor: grabbing !important; }\n  .pole.cible, .l-pole.cible { outline: 4px solid #ffd54a; outline-offset: 3px; transform: translate(-50%, -50%) scale(1.08); }\n  .l-pole.cible { transform: none; }\n  #bac.ranger { background: #f6f0fc; border-top: 2px solid #6a1b9a; }\n  #bac.ranger #bacTitre { color: #4a148c; }\n  #bac .mot { touch-action: none; }\n  @media (prefers-reduced-motion: reduce) { .mot.a-ranger { animation: none; } }\n\n  /* ---------- Défis brevet ---------- */\n  button.defi { background: #6a1b9a; margin: 2px 0 6px; }\n  .question { display: none; background: #fff8e1; border-left: 5px solid #f9a825; border-radius: 8px; padding: 8px 10px;\n              font-size: 14.5px; margin-bottom: 8px; }\n  .question.visible { display: block; }\n  .question b { color: #4a148c; }\n  .question .manque { display: block; margin-top: 4px; color: #a0522d; font-size: 13.5px; }\n";
-const MARKUP = "\n<div class=\"top\">\n  <p class=\"consigne\" id=\"consigne\"></p>\n  <div class=\"ligne\">\n    <input id=\"champ\" type=\"text\" maxlength=\"90\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"done\"\n           placeholder=\"\">\n    <button id=\"ajouter\">Ajouter</button>\n  </div>\n  <div class=\"modes\" role=\"group\" aria-label=\"Façon de jouer\">\n    <button id=\"modeAuto\" class=\"mode actif\" aria-pressed=\"true\">✨<span class=\"long\"> Rangement automatique</span><span class=\"court\"> Auto</span></button>\n    <button id=\"modeRanger\" class=\"mode\" aria-pressed=\"false\">🧭<span class=\"long\"> Je range moi-même</span><span class=\"court\"> Je range</span></button>\n  </div>\n  <div id=\"choix\" class=\"choix\" aria-live=\"polite\"></div>\n  <div class=\"ligne outils\">\n    <button id=\"indice\" class=\"secondaire\">💡<span class=\"long\"> Indice</span><span class=\"court\"> Indice</span></button>\n    <button id=\"relier\" class=\"secondaire relier\" title=\"Relier deux idées par une phrase\">🔗<span class=\"long\"> Relier</span><span class=\"court\"> Relier</span></button>\n    <button id=\"corriger\" class=\"secondaire\">✅<span class=\"long\"> Correction</span><span class=\"court\"> Corriger</span></button>\n    <button id=\"telecharger\" class=\"secondaire\">⬇️<span class=\"long\"> Télécharger</span><span class=\"court\"> Image</span></button>\n    <button id=\"reset\" class=\"secondaire\" title=\"Recommencer\">↺<span class=\"long\"> Recommencer</span></button>\n    <button id=\"pleinEcran\" class=\"secondaire\" title=\"Plein écran\" hidden>⛶<span class=\"long\"> Plein écran</span></button>\n    <button id=\"grand\" class=\"secondaire\" title=\"Ouvrir l'exercice en grand dans un nouvel onglet\">↗️<span class=\"long\"> Ouvrir en grand</span></button>\n  </div>\n  <div class=\"infos\">\n    <span id=\"message\" aria-live=\"polite\"></span>\n    <span id=\"stats\"></span>\n  </div>\n  <div id=\"legende\" class=\"legende\"></div>\n</div>\n\n<div id=\"carte\"><svg id=\"liens\"></svg><svg id=\"liensPhrases\"></svg></div>\n<div id=\"liste\"></div>\n\n<div id=\"bac\">\n  <strong id=\"bacTitre\">🤔 À trier :</strong> <span id=\"bacMots\"></span>\n  <span id=\"bacAide\" style=\"color:#777\"></span>\n</div>\n\n<details id=\"ortho\">\n  <summary>✏️ Mots à bien orthographier (<span id=\"nbOrtho\">0</span>)</summary>\n  <div id=\"orthoListe\"></div>\n</details>\n\n<details id=\"phrasesZone\">\n  <summary>🔗 Mes phrases (<span id=\"nbPhrases\">0</span>)</summary>\n  <ol id=\"phrasesListe\"></ol>\n</details>\n\n<dialog id=\"modalRelier\" class=\"fenetre\" aria-label=\"Relier deux idées\">\n  <div class=\"boite\">\n    <h3>🔗 Relie deux idées</h3>\n    <p class=\"aide2\"><b>Comment faire ?</b> ① Prends un <b>🎯 défi brevet</b> (ou choisis toi-même deux mots de ta carte).\n      ② Écris une phrase qui <b>explique</b> le lien entre les deux mots, avec un <b>connecteur</b> (car, donc, parce que…).\n      ③ Valide. Quelques phrases bien reliées… et tu as presque un développement construit !</p>\n    <div class=\"ligne\"><button id=\"defi\" class=\"defi\">🎯 Défi brevet</button></div>\n    <div id=\"question\" class=\"question\"></div>\n    <div class=\"ligne choix-mots\">\n      <select id=\"motA\" aria-label=\"Premier mot\"></select>\n      <span class=\"plus\">＋</span>\n      <select id=\"motB\" aria-label=\"Deuxième mot\"></select>\n      <button id=\"hasard\" class=\"secondaire\" title=\"Choisir deux mots au hasard\">🎲<span class=\"long\"> Au hasard</span></button>\n    </div>\n    <textarea id=\"phrase\" rows=\"3\" aria-label=\"Ta phrase\"></textarea>\n    <div id=\"connecteurs\" class=\"connecteurs\" aria-label=\"Connecteurs logiques\"></div>\n    <ul id=\"verifs\" class=\"verifs\"></ul>\n    <div class=\"ligne\">\n      <button id=\"validerPhrase\" disabled>Valider ma phrase</button>\n      <button id=\"fermerRelier\" class=\"secondaire\">Fermer</button>\n    </div>\n    <ol id=\"phrasesModal\" class=\"phrases\"></ol>\n  </div>\n</dialog>\n\n<dialog id=\"modalCorr\" class=\"fenetre\" aria-label=\"Correction\">\n  <div class=\"boite\">\n    <h3>✅ Correction</h3>\n    <div id=\"corrContenu\"></div>\n    <div class=\"ligne\" style=\"margin-top:10px\"><button id=\"voirCarte\">Voir sur ma carte</button></div>\n  </div>\n</dialog>\n\n<dialog id=\"modal\" class=\"fenetre\" aria-label=\"Sauvegarder ma carte\">\n  <div class=\"boite\">\n    <h3>⬇️ Sauvegarder ma carte</h3>\n    <div class=\"ligne\">\n      <input id=\"prenom\" type=\"text\" maxlength=\"40\" placeholder=\"Prénom et classe (ex. : Léa, 3e B)\">\n      <button id=\"dl\" autofocus>Télécharger l'image</button>\n      <button id=\"fermer\" class=\"secondaire\">Fermer</button>\n    </div>\n    <img id=\"apercu\" alt=\"Aperçu de la carte mentale\">\n    <p class=\"aide\">Si le téléchargement ne démarre pas : sur ordinateur, fais un clic droit sur l'image puis « Enregistrer l'image sous… » ; sur téléphone, garde le doigt appuyé sur l'image puis « Enregistrer l'image ».</p>\n  </div>\n</dialog>\n\n";
+const MOTEUR_VERSION = "2.11";
+const CSS = "  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; }\n  body {\n    font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, Arial, sans-serif;\n    background: #f4f1ea; color: #222;\n    display: flex; flex-direction: column; min-height: 480px;\n  }\n  button {\n    font: inherit; font-size: 14px; padding: 9px 13px; border-radius: 10px;\n    border: none; cursor: pointer; background: #2c3e66; color: #fff; font-weight: 600;\n    touch-action: manipulation;\n  }\n  button.secondaire { background: #e9e4d8; color: #333; }\n  button:hover { filter: brightness(1.08); }\n\n  /* ---------- Barre du haut ---------- */\n  .top { padding: 10px 12px 8px; background: #fff; border-bottom: 1px solid #e2ddd2; flex: none; }\n  .consigne { font-size: 14px; margin: 0 0 8px; color: #444; }\n  .ligne { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }\n  .ligne input {\n    flex: 1 1 200px; min-width: 0; font-size: 16px; padding: 9px 12px;\n    border: 2px solid #c9c2b3; border-radius: 10px; outline: none;\n  }\n  .ligne input:focus { border-color: #2c3e66; }\n  .outils { margin-top: 7px; }\n  .infos { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;\n           margin-top: 7px; font-size: 13.5px; min-height: 20px; }\n  #message { font-weight: 600; }\n  #message.ok { color: #1e7a3c; } #message.ko { color: #a0522d; } #message.info { color: #2c3e66; }\n  #stats { color: #666; }\n\n  /* ---------- Carte en étoile (ordinateur / tablette) ---------- */\n  #carte {\n    position: relative; flex: 1; min-height: 420px; overflow-x: hidden; overflow-y: auto;\n    background-image: radial-gradient(#d9d3c5 1px, transparent 1px); background-size: 22px 22px;\n  }\n  #liens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }\n  .noeud {\n    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);\n    transition: left .55s ease, top .55s ease; white-space: nowrap; user-select: none;\n  }\n  .centre {\n    background: #1f2a44; color: #fff; padding: 12px 20px; border-radius: 18px;\n    text-align: center; font-weight: 800; font-size: 19px; z-index: 4;\n    box-shadow: 0 6px 18px rgba(0,0,0,.25);\n  }\n  .centre { white-space: normal; max-width: 300px; line-height: 1.2; }\n  body.compact .centre { max-width: 230px; }\n  .centre small { display: block; font-weight: 500; font-size: 12.5px; opacity: .8; margin-top: 2px; }\n  .centre.bravo, .l-centre.bravo { animation: brille 1.2s ease 2; }\n  @keyframes brille { 50% { box-shadow: 0 0 0 10px rgba(240,190,60,.55); } }\n  .pole {\n    padding: 6px 11px; border-radius: 14px; font-weight: 700; font-size: 14.5px;\n    white-space: normal; max-width: 200px; width: max-content; text-align: center; line-height: 1.25;\n    color: #fff; z-index: 3; box-shadow: 0 3px 10px rgba(0,0,0,.18);\n  }\n  .pole.cache { background: #fff !important; color: #999; border: 2px dashed #bbb; box-shadow: none; font-weight: 600; }\n  .pole.indice { color: #777; font-style: italic; }\n  .anim { animation: pop .5s ease; }\n  .badge {\n    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;\n    background: rgba(255,255,255,.28); font-size: 12.5px; font-weight: 700;\n  }\n  .badge.atteint { background: #ffd54a; color: #4a3b00; }\n  .sous {\n    background: #fff; color: var(--c); border: 3px solid var(--c); border-radius: 10px;\n    padding: 4px 10px; font-weight: 700; font-size: 13.5px; z-index: 2; cursor: default;\n    box-shadow: 0 2px 6px rgba(0,0,0,.12);\n  }\n  .sous.cache { border-style: dashed; font-size: 16px; padding: 2px 12px; background: #fffdf6; }\n  .mot {\n    background: #fff; border: 2px solid #999; border-radius: 999px; padding: 4px 11px;\n    font-size: 14px; z-index: 1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.08);\n    animation: pop .45s ease;\n  }\n  .mot:hover { box-shadow: 0 2px 9px rgba(0,0,0,.22); }\n  @keyframes pop {\n    0% { transform: translate(-50%,-50%) scale(0); }\n    70% { transform: translate(-50%,-50%) scale(1.15); }\n    100% { transform: translate(-50%,-50%) scale(1); }\n  }\n\n  /* ---------- Carte en liste (téléphone) ---------- */\n  #liste { display: none; flex: 1; overflow-y: auto; padding: 10px; -webkit-overflow-scrolling: touch; }\n  body.mobile #carte { display: none; }\n  body.mobile #liste { display: block; }\n  .l-centre { background: #1f2a44; color: #fff; border-radius: 14px; padding: 10px 14px;\n              text-align: center; font-weight: 800; font-size: 17px; margin-bottom: 10px; }\n  .l-centre small { display: block; font-weight: 500; font-size: 12.5px; opacity: .8; }\n  .l-pole { background: #fff; border-radius: 12px; margin-bottom: 9px; overflow: hidden; border: 2px solid var(--c); }\n  .l-pole.cache { border: 2px dashed #bbb; }\n  .l-tete { background: var(--c); color: #fff; font-weight: 700; padding: 7px 10px; font-size: 14.5px;\n            display: flex; justify-content: space-between; align-items: center; gap: 6px; }\n  .l-pole.cache .l-tete { background: #f3f1ec; color: #999; font-weight: 600; }\n  .l-pole.cache.indice .l-tete { font-style: italic; color: #777; }\n  .l-barre { height: 5px; background: #eee; }\n  .l-barre i { display: block; height: 100%; background: var(--c); transition: width .4s; }\n  .l-mots { padding: 7px 8px 4px; display: flex; flex-wrap: wrap; gap: 6px; }\n  .l-sous { margin: 7px 8px 2px; border-left: 4px solid var(--c); padding: 2px 0 0 8px; }\n  .l-sous.cache { border-left-style: dashed; }\n  .l-sous-titre { font-weight: 700; font-size: 13.5px; color: var(--c); margin-bottom: 4px; }\n  .l-sous .l-mots { padding: 0; }\n  .l-mots .mot, #bac .mot { position: static; transform: none; animation: none; display: inline-block; margin: 0 0 4px; }\n  .l-mots .mot.nouveau { animation: popl .45s ease; }\n  @keyframes popl { 0% { transform: scale(0); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }\n  .flash { animation: flash .8s ease; }\n  @keyframes flash { 30% { box-shadow: 0 0 0 5px rgba(240,190,60,.6); } }\n\n  /* ---------- Bac \"à trier\" ---------- */\n  #bac { display: none; background: #fff; border-top: 1px solid #e2ddd2; padding: 7px 12px; font-size: 13.5px; flex: none; }\n  #bac.visible { display: block; }\n  #bac .mot { border-style: dashed; margin: 2px 3px; }\n  .mot.essentiel { font-weight: 700; border-width: 3px; }\n  .mot.essentiel::before { content: \"🔑 \"; font-size: 11px; }\n  /* mode « sujet de brevet » : la 🔑 est portée par l'idée complète, pas par l'exemple ; pas de mode « je range » */\n  .sujet .mot.essentiel::before { content: none; }\n  .sujet .modes { display: none; }\n  .sujet .sous { white-space: normal; text-align: center; width: max-content; max-width: 270px; padding: 5px 9px; }\n  .sujet .sous.cache { font-size: 13.5px; }\n  .sujet .sous.essentiel::before { content: none; }\n  .sujet .sous .exemples:empty { display: none; }\n  .sujet .sous .exemples::before { content: \"→ \"; }\n  .sujet .sous .noeud { position: static; transform: none; display: inline-block; margin: 3px 2px 0; transition: none; white-space: nowrap; }\n  .sujet .sous .dates { font-size: 11.5px; font-weight: 600; color: #8a5a00; margin-top: 3px; }\n  .mot.apres { background: #eef3ff; }\n  .mot.mineur { font-size: 12px; padding: 2px 8px; border-width: 1.5px; color: #444; box-shadow: none; }\n  #carte.dense .mot { font-size: 12.5px; padding: 3px 9px; }\n  #carte.dense .mot.mineur { font-size: 11px; padding: 1px 7px; }\n  #carte.dense .sous { font-size: 12px; padding: 3px 8px; }\n  #carte.dense .pole { font-size: 13px; }\n  .mot.fantome { border: 2px dashed #aaa !important; color: #888; font-style: italic; background: #f7f7f5;\n                 cursor: default; box-shadow: none; font-size: 12.5px; padding: 2px 8px; }\n  .sous.fantome { font-style: italic; opacity: .8; }\n  .sous.essentiel { border-width: 4px; font-weight: 800; }\n  .sous.essentiel::before { content: \"🔑 \"; font-size: 11px; }\n  .l-sous.essentiel .l-sous-titre::after { content: \"  🔑\"; }\n  .corr-score { background: #f4f1ea; border-radius: 10px; padding: 8px 10px; font-size: 14px; margin: 0 0 8px; }\n  .corr-pole { margin: 9px 0; font-size: 13.5px; }\n  .corr-pole h4 { margin: 0 0 3px; font-size: 14.5px; color: var(--c); }\n  .corr-pole p { margin: 2px 0 2px 12px; }\n  .corr-ok { color: #1e7a3c; font-weight: 600; }\n\n  /* ---------- Mots à bien orthographier ---------- */\n  #ortho { display: none; background: #fffaf0; border-top: 1px solid #ecd9b5; padding: 6px 12px; font-size: 13.5px; flex: none; }\n  #ortho.visible { display: block; }\n  #ortho summary { cursor: pointer; font-weight: 700; color: #8a5a00; }\n  #orthoListe { display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 6px 0 2px; max-height: 92px; overflow-y: auto; }\n  .faute s { color: #b23b2a; }\n  .faute b { color: #1e7a3c; }\n  .faute em { color: #8a7a5a; font-size: 12px; font-style: normal; }\n\n  /* ---------- Menu contextuel ---------- */\n  .menu {\n    position: fixed; z-index: 50; background: #fff; border-radius: 12px;\n    box-shadow: 0 8px 24px rgba(0,0,0,.28); padding: 8px; width: 240px; font-size: 13.5px;\n    max-height: 80vh; overflow-y: auto;\n  }\n  .menu p { margin: 2px 6px 6px; color: #555; }\n  .menu button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 7px 10px; font-size: 13.5px; }\n  .menu button.st { width: calc(100% - 16px); margin-left: 16px; background: #fff; border: 2px solid; padding: 5px 9px; }\n  .menu .suppr { background: #f6e3dc; color: #8a2d12; }\n\n  /* ---------- Fenêtre de téléchargement ---------- */\n  /* fenêtres : <dialog> natif (Échap, focus gardé dedans, fond inerte) */\n  dialog.fenetre { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;\n                   border: 0; padding: 12px; box-sizing: border-box; background: rgba(20,25,40,.6);\n                   align-items: center; justify-content: center; }\n  dialog.fenetre[open] { display: flex; }\n  dialog.fenetre::backdrop { background: transparent; }\n  .mot[role=\"button\"]:focus-visible { outline: 3px solid #2c3e66; outline-offset: 2px; }\n  .boite { background: #fff; border-radius: 14px; padding: 14px; width: min(760px, 100%);\n           max-height: 100%; overflow-y: auto; }\n  .boite h3 { margin: 0 0 8px; font-size: 17px; }\n  .boite img { width: 100%; border: 1px solid #ddd; border-radius: 8px; margin: 8px 0; }\n  .boite .aide { font-size: 12.5px; color: #666; margin: 4px 0 0; }\n\n  body.compact .pole { font-size: 13px; max-width: 165px; }\n  body.compact .mot { font-size: 12.5px; padding: 3px 9px; }\n  body.compact .sous { font-size: 12.5px; }\n  body.compact .centre { font-size: 16px; padding: 9px 14px; }\n  body.compact .centre small { font-size: 11px; }\n  /* ---------- Téléphone : la page entière défile, la saisie reste en haut ---------- */\n  .legende { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; font-size: 12.5px; color: #555; }\n  .legende:empty { display: none; }\n  .pastille { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 5px; vertical-align: -2px;\n              border: 1px solid rgba(0,0,0,.2); }\n  .pole.drapeau { padding-bottom: 11px; }\n  body.mobile .legende { font-size: 11.5px; gap: 2px 10px; margin-top: 3px; }\n  .court { display: none; }\n  body.mobile { display: block; height: auto; min-height: 0; }\n  body.mobile .top { position: sticky; top: 0; z-index: 30; padding: 6px 8px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }\n  body.mobile .consigne { font-size: 12.5px; margin: 0 0 6px; cursor: pointer; display: -webkit-box;\n    -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }\n  body.mobile .consigne::before { content: \"ℹ️ \"; }\n  body.mobile .consigne.ouverte { display: block; }\n  body.mobile .ligne { gap: 5px; }\n  body.mobile .ligne input { padding: 8px 10px; }\n  body.mobile #ajouter { padding: 8px 12px; }\n  body.mobile .outils { flex-wrap: nowrap; margin-top: 6px; }\n  body.mobile .outils button { flex: 1 1 auto; padding: 7px 4px; font-size: 12.5px; white-space: nowrap; }\n  body.mobile .long { display: none; }\n  body.mobile .court { display: inline; }\n  body.mobile .infos { font-size: 12px; margin-top: 5px; min-height: 0; }\n  body.mobile #message { flex-basis: 100%; font-size: 12.5px; }\n  body.mobile #message:empty { display: none; }\n  body.mobile #liste { overflow: visible; flex: none; padding: 8px; }\n  body.mobile .l-pole, body.mobile .l-sous { scroll-margin-top: 175px; scroll-margin-bottom: 80px; }\n  body.mobile #bac { position: sticky; bottom: 0; z-index: 25; box-shadow: 0 -2px 6px rgba(0,0,0,.1); padding: 6px 8px; }\n  body.mobile #bac > span:last-child { display: none; }\n  @media (max-width: 420px) {\n    .consigne { font-size: 13px; }\n    button { padding: 8px 10px; font-size: 13px; }\n  }\n\n  /* ---------- Pépites 💎 : contour dégradé violet-or et léger scintillement ---------- */\n  .mot.pepite { border: 2px solid transparent !important; color: #4a148c; font-weight: 700;\n    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #7b1fa2, #f9a825, #7b1fa2) border-box;\n    animation: scintille 2.8s ease-in-out infinite; }\n  .mot.pepite::before { content: \"💎 \"; font-size: 11px; }\n  @keyframes scintille { 0%, 100% { box-shadow: 0 0 0 2px rgba(249,168,37,.2), 0 0 8px rgba(123,31,162,.3); }\n                         50% { box-shadow: 0 0 0 3px rgba(249,168,37,.45), 0 0 16px rgba(123,31,162,.55); } }\n  .noeud.mot.pepite { animation: pop .45s ease, scintille 2.8s ease-in-out .45s infinite; }\n  @media (prefers-reduced-motion: reduce) { .mot.pepite, .noeud.mot.pepite { animation: none; } }\n\n  /* ---------- Mot rangé par l'élève, absent de la liste ---------- */\n  .mot.nonverif { border-style: dashed !important; }\n  .mot.nonverif::before { content: \"📌 \"; font-size: 11px; }\n\n  /* ---------- Modes de jeu ---------- */\n  .modes { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }\n  .mode { background: #fff; color: #2c3e66; border: 2px solid #c9c2b3; padding: 6px 11px; font-size: 13.5px; }\n  .mode.actif { background: #2c3e66; color: #fff; border-color: #2c3e66; }\n  .choix { display: none; margin-top: 8px; background: #f6f2ff; border: 2px solid #6a1b9a; border-radius: 12px; padding: 8px 10px; }\n  .choix.visible { display: block; animation: popl .3s ease; }\n  .choix p { margin: 0 0 6px; font-size: 14px; }\n  .choix-poles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }\n  .choix-poles button { font-size: 13px; padding: 7px 10px; }\n  .choix .annuler { font-size: 12.5px; padding: 5px 10px; }\n  button.relier { background: #ede3f7; color: #4a148c; }\n\n  /* ---------- Liens 🔗 sur la carte ---------- */\n  #liensPhrases { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }\n\n  /* ---------- Phase 2 : relier ---------- */\n  #modalRelier .aide2 { font-size: 13.5px; margin: 0 0 8px; color: #444; }\n  .choix-mots select { flex: 1 1 160px; min-width: 0; font-size: 15px; padding: 7px; border-radius: 9px; border: 2px solid #c9c2b3; }\n  .choix-mots .plus { font-weight: 800; color: #6a1b9a; }\n  #phrase { width: 100%; margin-top: 8px; font: inherit; font-size: 16px; padding: 9px 11px; border-radius: 10px;\n            border: 2px solid #c9c2b3; resize: vertical; }\n  #phrase:focus { outline: none; border-color: #6a1b9a; }\n  .connecteurs { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }\n  .puce-connecteur { background: #ede3f7; color: #4a148c; padding: 4px 9px; font-size: 12.5px; border-radius: 999px; font-weight: 600; }\n  .verifs { list-style: none; padding: 0; margin: 6px 0 10px; font-size: 13.5px; }\n  .verifs li { margin: 2px 0; }\n  .verifs li.ok { color: #1e7a3c; } .verifs li.ko { color: #666; } .verifs li.conseil { color: #8a6a12; }\n  #validerPhrase:disabled { opacity: .45; cursor: not-allowed; filter: none; }\n  .phrases, #phrasesListe { margin: 8px 0 0; padding-left: 22px; font-size: 13.5px; }\n  .phrases li, #phrasesListe li { margin: 4px 0; }\n  .phrases small, #phrasesListe small { color: #6a1b9a; }\n  .suppr-phrase { background: none; color: #a0522d; padding: 0 6px; font-size: 16px; }\n  #phrasesZone { display: none; background: #f7f1fc; border-top: 1px solid #e2d3f0; padding: 6px 12px; font-size: 13.5px; flex: none; }\n  #phrasesZone.visible { display: block; }\n  #phrasesZone summary { cursor: pointer; font-weight: 700; color: #4a148c; }\n  #phrasesListe { max-height: 110px; overflow-y: auto; }\n  body.mobile .modes { margin-top: 5px; }\n  body.mobile .mode { padding: 5px 8px; font-size: 12.5px; }\n\n  /* ---------- Drapeaux ---------- */\n  svg.drapeau { width: 18px; height: 12px; vertical-align: -1px; margin-right: 5px; border-radius: 2px;\n                box-shadow: 0 0 0 1px rgba(0,0,0,.25); }\n\n  /* ---------- Glisser-déposer ---------- */\n  .glissable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }\n  .mot.a-ranger { border: 2px dashed #6a1b9a !important; background: #f6f0fc; font-weight: 600; animation: appel 1.6s ease-in-out infinite; }\n  @keyframes appel { 50% { box-shadow: 0 0 0 4px rgba(106,27,154,.18); } }\n  .mot.parti { opacity: .35; }\n  .fantome-glisse { position: fixed !important; z-index: 100; pointer-events: none; transform: translate(-50%, -120%) scale(1.1) !important;\n                    box-shadow: 0 8px 20px rgba(0,0,0,.3) !important; animation: none !important; margin: 0 !important; }\n  body.glisse, body.glisse * { cursor: grabbing !important; }\n  .pole.cible, .l-pole.cible { outline: 4px solid #ffd54a; outline-offset: 3px; transform: translate(-50%, -50%) scale(1.08); }\n  .l-pole.cible { transform: none; }\n  #bac.ranger { background: #f6f0fc; border-top: 2px solid #6a1b9a; }\n  #bac.ranger #bacTitre { color: #4a148c; }\n  #bac .mot { touch-action: none; }\n  @media (prefers-reduced-motion: reduce) { .mot.a-ranger { animation: none; } }\n\n  /* ---------- Défis brevet ---------- */\n  button.defi { background: #6a1b9a; margin: 2px 0 6px; }\n  .question { display: none; background: #fff8e1; border-left: 5px solid #f9a825; border-radius: 8px; padding: 8px 10px;\n              font-size: 14.5px; margin-bottom: 8px; }\n  .question.visible { display: block; }\n  .question b { color: #4a148c; }\n  .question .manque { display: block; margin-top: 4px; color: #a0522d; font-size: 13.5px; }\n";
+const MARKUP = "\n<div class=\"top\">\n  <p class=\"consigne\" id=\"consigne\"></p>\n  <div class=\"ligne\">\n    <input id=\"champ\" type=\"text\" maxlength=\"90\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"done\"\n           placeholder=\"\">\n    <button id=\"ajouter\">Ajouter</button>\n  </div>\n  <div class=\"modes\" role=\"group\" aria-label=\"Façon de jouer\">\n    <button id=\"modeAuto\" class=\"mode actif\" aria-pressed=\"true\">✨<span class=\"long\"> Rangement automatique</span><span class=\"court\"> Auto</span></button>\n    <button id=\"modeRanger\" class=\"mode\" aria-pressed=\"false\">🧭<span class=\"long\"> Je range moi-même</span><span class=\"court\"> Je range</span></button>\n  </div>\n  <div id=\"choix\" class=\"choix\" aria-live=\"polite\"></div>\n  <div class=\"ligne outils\">\n    <button id=\"indice\" class=\"secondaire\">💡<span class=\"long\"> Indice</span><span class=\"court\"> Indice</span></button>\n    <button id=\"relier\" class=\"secondaire relier\" title=\"Relier deux idées par une phrase\">🔗<span class=\"long\"> Relier</span><span class=\"court\"> Relier</span></button>\n    <button id=\"corriger\" class=\"secondaire\">✅<span class=\"long\"> Correction</span><span class=\"court\"> Corriger</span></button>\n    <button id=\"telecharger\" class=\"secondaire\">⬇️<span class=\"long\"> Télécharger</span><span class=\"court\"> Image</span></button>\n    <button id=\"reset\" class=\"secondaire\" title=\"Recommencer\">↺<span class=\"long\"> Recommencer</span></button>\n    <button id=\"pleinEcran\" class=\"secondaire\" title=\"Plein écran\" hidden>⛶<span class=\"long\"> Plein écran</span></button>\n    <button id=\"grand\" class=\"secondaire\" title=\"Ouvrir l'exercice en grand dans un nouvel onglet\">↗️<span class=\"long\"> Ouvrir en grand</span></button>\n  </div>\n  <div class=\"infos\">\n    <span id=\"message\" aria-live=\"polite\"></span>\n    <span id=\"stats\"></span>\n  </div>\n  <div id=\"legende\" class=\"legende\"></div>\n</div>\n\n<div id=\"carte\"><svg id=\"liens\"></svg><svg id=\"liensPhrases\"></svg></div>\n<div id=\"liste\"></div>\n\n<div id=\"bac\">\n  <strong id=\"bacTitre\">🤔 À trier :</strong> <span id=\"bacMots\"></span>\n  <span id=\"bacAide\" style=\"color:#777\"></span>\n</div>\n\n<details id=\"ortho\">\n  <summary>✏️ Mots à bien orthographier (<span id=\"nbOrtho\">0</span>)</summary>\n  <div id=\"orthoListe\"></div>\n</details>\n\n<details id=\"phrasesZone\">\n  <summary>🔗 Mes phrases (<span id=\"nbPhrases\">0</span>)</summary>\n  <ol id=\"phrasesListe\"></ol>\n</details>\n\n<dialog id=\"modalRelier\" class=\"fenetre\" aria-label=\"Relier deux idées\">\n  <div class=\"boite\">\n    <h3>🔗 Relie deux idées</h3>\n    <p class=\"aide2\"><b>Comment faire ?</b> ① Prends un <b>🎯 défi brevet</b> (ou choisis toi-même deux mots de ta carte).\n      ② Écris une phrase qui <b>explique</b> le lien entre les deux mots, avec un <b>connecteur</b> (car, donc, parce que…).\n      ③ Valide. Quelques phrases bien reliées… et tu as presque un développement construit !</p>\n    <div class=\"ligne\"><button id=\"defi\" class=\"defi\">🎯 Défi brevet</button></div>\n    <div id=\"question\" class=\"question\"></div>\n    <div class=\"ligne choix-mots\">\n      <select id=\"motA\" aria-label=\"Premier mot\"></select>\n      <span class=\"plus\">＋</span>\n      <select id=\"motB\" aria-label=\"Deuxième mot\"></select>\n      <button id=\"hasard\" class=\"secondaire\" title=\"Choisir deux mots au hasard\">🎲<span class=\"long\"> Au hasard</span></button>\n    </div>\n    <textarea id=\"phrase\" rows=\"3\" aria-label=\"Ta phrase\"></textarea>\n    <div id=\"connecteurs\" class=\"connecteurs\" aria-label=\"Connecteurs logiques\"></div>\n    <ul id=\"verifs\" class=\"verifs\"></ul>\n    <div class=\"ligne\">\n      <button id=\"validerPhrase\" disabled>Valider ma phrase</button>\n      <button id=\"fermerRelier\" class=\"secondaire\">Fermer</button>\n    </div>\n    <ol id=\"phrasesModal\" class=\"phrases\"></ol>\n  </div>\n</dialog>\n\n<dialog id=\"modalCorr\" class=\"fenetre\" aria-label=\"Correction\">\n  <div class=\"boite\">\n    <h3>✅ Correction</h3>\n    <div id=\"corrContenu\"></div>\n    <div class=\"ligne\" style=\"margin-top:10px\"><button id=\"voirCarte\">Voir sur ma carte</button></div>\n  </div>\n</dialog>\n\n<dialog id=\"modal\" class=\"fenetre\" aria-label=\"Sauvegarder ma carte\">\n  <div class=\"boite\">\n    <h3>⬇️ Sauvegarder ma carte</h3>\n    <div class=\"ligne\">\n      <input id=\"prenom\" type=\"text\" maxlength=\"40\" placeholder=\"Prénom et classe (ex. : Léa, 3e B)\">\n      <button id=\"dl\" autofocus>Télécharger l'image</button>\n      <button id=\"fermer\" class=\"secondaire\">Fermer</button>\n    </div>\n    <img id=\"apercu\" alt=\"Aperçu de ta carte\">\n    <p class=\"aide\">Si le téléchargement ne démarre pas : sur ordinateur, fais un clic droit sur l'image puis « Enregistrer l'image sous… » ; sur téléphone, garde le doigt appuyé sur l'image puis « Enregistrer l'image ».</p>\n  </div>\n</dialog>\n\n";
 (function construirePage() {
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   if (!document.querySelector('meta[name="viewport"]')) {
@@ -32,7 +32,7 @@ const carte = $("carte"), svg = $("liens"), liste = $("liste"), champ = $("champ
 const msg = $("message"), stats = $("stats"), bac = $("bac"), bacMots = $("bacMots");
 $("consigne").textContent = CONFIG.consigne;
 champ.placeholder = CONFIG.exemple || "Écris un mot…";
-document.title = "Carte mentale – " + CONFIG.titre;
+document.title = "Vide ta tête – " + CONFIG.titre;
 const CLE_SAUVEGARDE = "carte-mentale-v2:" + (CONFIG.id || CONFIG.titre);
 
 /* ---------- Reconnaissance des mots ---------- */
@@ -91,8 +91,9 @@ const entrees = o => Object.entries(TYPES).flatMap(([cle, type]) => (o[cle] || [
   return variantes.map(v => ({ texte: v, cle: normaliser(v), type, groupe }));
 }));
 const groupesEss = lst => [...new Set(lst.filter(e => e.groupe.essentiel).map(e => e.groupe))];
+const SUJET = !!CONFIG.sujet;   // carte « sujet de brevet » : parties à nommer, paires idée + exemple
 const poles = CONFIG.poles.map(p => ({
-  ...p, trouve: false, indice: false, el: null, entrees: entrees(p),
+  ...p, trouve: false, indice: false, nomme: !SUJET, el: null, entrees: entrees(p),
   sous: (p.sousThemes || []).map(st => {
     const textesRev = [st.nom, ...(st.reveler || [])];
     const rev = textesRev.map(normaliser);
@@ -108,6 +109,26 @@ poles.forEach(p => {
   const pep = lst => [...new Set(lst.filter(e => e.groupe.pepite).map(e => e.groupe))];
   p.tousPep = [...pep(p.entrees), ...p.sous.flatMap(st => pep(st.entrees))];
 });
+/* Mode « sujet de brevet » (CONFIG.sujet) : 1 pôle = 1 partie dont l'élève doit trouver le titre,
+   1 bulle = 1 idée, les mots * d'une bulle = ses exemples. La 🔑 se gagne par paire idée + exemple. */
+const paireOk = (i, j) => poles[i].sous[j].revele && poles[i].sous[j].essentiels.some(g => groupeTrouve(g, i));
+const datesDe = st => [...new Set(st.entrees.filter(e => e.type === "date").map(e => e.groupe))];
+const datesPole = i => {
+  const g = SUJET ? poles[i].sous.flatMap(datesDe) : [];
+  return { total: g.length, trouves: g.filter(x => groupeTrouve(x, i)).length };
+};
+const datesRestantes = (i, j) => datesDe(poles[i].sous[j]).filter(g => !groupeTrouve(g, i)).length;
+const texteDates = r => r ? `📅 encore ${r} date${r > 1 ? "s" : ""}` : "";
+if (SUJET) {
+  document.body.classList.add("sujet");
+  poles.forEach((p, i) => {
+    const titres = [p.nom, ...(p.reveler || [])].map(normaliser);
+    p.vraiNom = p.nom; p.clesNom = titres; p.jetonsNom = titres.map(jetons);
+    // p.nom et st.essentiel deviennent calculés : tout l'affichage existant suit sans autre changement
+    Object.defineProperty(p, "nom", { get: () => `Partie ${i + 1} : ${p.nomme || correction ? p.vraiNom : "?"}` });
+    p.sous.forEach((st, j) => Object.defineProperty(st, "essentiel", { get: () => paireOk(i, j) }));
+  });
+}
 let fautes = [];    // { ecrit, correct, type } : mots à bien orthographier
 let suivi = { indices: 0, reponses: 0, essais: 1 };   // conservé même après « Recommencer »
 
@@ -117,6 +138,8 @@ function trouver(saisie) {
   const nT = jetons(n);
   const cands = [];
   poles.forEach((p, i) => {
+    if (SUJET && !p.nomme) p.clesNom.forEach((k, q) =>
+      cands.push({ type: "partie", pole: i, sous: -1, s: Math.min(scoreCle(n, k), scoreSouple(nT, p.jetonsNom[q])) - 0.02 }));
     p.entrees.forEach(e => cands.push({ type: "mot", pole: i, sous: -1, s: scoreCle(n, e.cle), e }));
     p.sous.forEach((st, j) => {
       st.entrees.forEach(e => cands.push({ type: "mot", pole: i, sous: j, s: scoreCle(n, e.cle), e }));
@@ -216,6 +239,7 @@ const nbDans = i => motsDe(i).length + poles[i].sous.filter(s => s.revele).lengt
    Un pôle sans idée essentielle garde les paliers en nombre de mots (paliers: [..]). */
 function essPole(i) {
   const p = poles[i];
+  if (SUJET) return { total: p.sous.length, trouves: p.sous.filter((st, j) => paireOk(i, j)).length };
   const total = p.tousEss.length + p.sous.filter(st => st.essentiel).length;
   const trouves = p.tousEss.filter(g => groupeTrouve(g, i)).length + p.sous.filter(st => st.essentiel && st.revele).length;
   return { total, trouves };
@@ -229,10 +253,11 @@ const valeurPole = i => essPole(i).total ? essPole(i).trouves : nbDans(i);
 const etoiles = i => seuils(i).filter(x => valeurPole(i) >= x).length;
 const sousVisible = (i, j) => poles[i].sous[j].revele || motsDe(i, j).length > 0;
 const nomSous = st => st.revele ? st.nom : "?";
-const nomAffiche = st => (st.revele || correction) ? st.nom : "?";
+const nomAffiche = st => (st.revele || correction)
+  ? st.nom + (SUJET && !correction && !st.essentiel ? " → exemple ?" : "") : (SUJET ? "Idée ?" : "?");
 const totalEtoiles = () => poles.reduce((s, p, i) => s + etoiles(i), 0);
 const toutesBulles = () => poles.every(p => p.sous.every(s => s.revele));
-const toutFini = () => poles.every((p, i) => etoiles(i) === 3) && toutesBulles();
+const toutFini = () => poles.every((p, i) => etoiles(i) === 3 && p.nomme && datesPole(i).trouves === datesPole(i).total) && toutesBulles();
 const NIVEAUX = ["", "★ Pas mal !", "★★ Bien !", "★★★ Très bien !"];
 const nbMots = () => new Set(mots.map(m => m.cle)).size;
 const nbBulles = () => poles.reduce((s, p) => s + p.sous.filter(x => x.revele).length, 0);
@@ -251,16 +276,20 @@ const estPepite = m => m.pole >= 0 && poles[m.pole].tousPep.some(g => g.cles.inc
 const nbPepites = () => new Set(mots.filter(estPepite).map(m => m.cle)).size;
 const estEssentiel = m => m.pole >= 0 && poles[m.pole].tousEss.some(g => satisfait(g, m));
 const bullesEss = () => poles.flatMap(p => p.sous.filter(st => st.essentiel));
-const totalEss = () => poles.reduce((s, p) => s + p.tousEss.length, 0) + bullesEss().length;
-const essTrouves = () => poles.reduce((s, p, i) => s + p.tousEss.filter(g => groupeTrouve(g, i)).length, 0) +
-  bullesEss().filter(st => st.revele).length;
+const totalEss = () => SUJET ? poles.reduce((s, p, i) => s + essPole(i).total, 0)
+  : poles.reduce((s, p) => s + p.tousEss.length, 0) + bullesEss().length;
+const essTrouves = () => SUJET ? poles.reduce((s, p, i) => s + essPole(i).trouves, 0)
+  : poles.reduce((s, p, i) => s + p.tousEss.filter(g => groupeTrouve(g, i)).length, 0) + bullesEss().filter(st => st.revele).length;
 function calculerManquants() {
   const res = [];
   poles.forEach((p, i) => {
     p.essentiels.forEach(g => { if (!groupeTrouve(g, i)) res.push({ cleF: `${i}:-1:${g.nom}`, texte: maj1(g.nom), pole: i, sous: -1, fantome: true }); });
-    p.sous.forEach((st, j) => st.essentiels.forEach(g => {
-      if (!groupeTrouve(g, i)) res.push({ cleF: `${i}:${j}:${g.nom}`, texte: maj1(g.nom), pole: i, sous: j, fantome: true });
-    }));
+    p.sous.forEach((st, j) => {
+      const manque = SUJET
+        ? [...(st.essentiels.some(g => groupeTrouve(g, i)) ? [] : st.essentiels.slice(0, 1)), ...datesDe(st).filter(g => !groupeTrouve(g, i))]
+        : st.essentiels.filter(g => !groupeTrouve(g, i));
+      manque.forEach(g => res.push({ cleF: `${i}:${j}:${g.nom}`, texte: maj1(g.nom), pole: i, sous: j, fantome: true }));
+    });
   });
   return res;
 }
@@ -286,7 +315,7 @@ function etatCourant() {
     mots: mots.map(m => ({ texte: m.texte, cle: m.cle, ref: m.ref, corrige: m.corrige, apres: m.apres, nonVerifie: m.nonVerifie, pole: m.pole, sous: m.sous })),
     fautes, scoreAvant, suivi, modeRanger, rangement, aRanger,
     phrases, defisFaits: [...defisFaits],
-    trouve: poles.map(p => p.trouve), indice: poles.map(p => p.indice),
+    trouve: poles.map(p => p.trouve), indice: poles.map(p => p.indice), nomme: poles.map(p => p.nomme),
     revele: poles.map(p => p.sous.map(s => s.revele)), prenom
   };
 }
@@ -299,7 +328,7 @@ function restaurer() {
     if (!d) d = JSON.parse(localStorage.getItem(CLE_SAUVEGARDE) || "null");
     if (!d) return;
     poles.forEach((p, i) => {
-      p.trouve = !!d.trouve[i]; p.indice = !!d.indice[i];
+      p.trouve = !!d.trouve[i]; p.indice = !!d.indice[i]; p.nomme = !SUJET || !!(d.nomme && d.nomme[i]);
       p.sous.forEach((s, j) => s.revele = !!(d.revele[i] && d.revele[i][j]));
     });
     prenom = d.prenom || "";
@@ -307,7 +336,7 @@ function restaurer() {
     scoreAvant = d.scoreAvant || null;
     if (d.suivi) suivi = d.suivi;
     if (d.rangement) rangement = d.rangement;
-    modeRanger = !!d.modeRanger;
+    modeRanger = !!d.modeRanger && !SUJET;
     aRanger = d.aRanger || [];
     phrases = d.phrases || [];
     defisFaits = new Set(d.defisFaits || []);
@@ -421,10 +450,20 @@ function animer(el) { el.classList.remove("anim"); void el.offsetWidth; el.class
 function texteEtoiles(i) {
   const e = etoiles(i), ep = essPole(i);
   const suite = ep.total ? `🔑 ${ep.trouves}/${ep.total}` : `${nbDans(i)} mots`;
-  return "★".repeat(e) + "☆".repeat(3 - e) + " " + suite;
+  const dt = datesPole(i);
+  return "★".repeat(e) + "☆".repeat(3 - e) + " " + suite + (dt.total ? ` · 📅 ${dt.trouves}/${dt.total}` : "");
 }
 const badgeHTML = i => `<span class="badge${etoiles(i) ? " atteint" : ""}">${texteEtoiles(i)}</span>`;
 
+function remplirFiche(st, i, j) {
+  const t = document.createElement("div"); t.className = "idee";
+  t.textContent = (st.essentiel ? "🔑 " : "") + nomAffiche(st);
+  const z = document.createElement("div"); z.className = "exemples";
+  [...motsDe(i, j), ...fantomesDe(i, j)].forEach(m => z.appendChild(m.el));
+  st.el.replaceChildren(t, z);
+  const r = correction ? 0 : datesRestantes(i, j);
+  if (r) { const d = document.createElement("div"); d.className = "dates"; d.textContent = texteDates(r); st.el.appendChild(d); }
+}
 function majElements() {
   poles.forEach((p, i) => {
     const anim = p.el.classList.contains("anim") ? " anim" : "";
@@ -446,7 +485,7 @@ function majElements() {
       const vis = sousVisible(i, j) || correction;
       st.el.className = "noeud sous" + (st.revele ? "" : " cache") + (!st.revele && correction ? " fantome" : "") +
         (st.essentiel && (st.revele || correction) ? " essentiel" : "") + a;
-      st.el.textContent = nomAffiche(st);
+      if (SUJET) remplirFiche(st, i, j); else st.el.textContent = nomAffiche(st);
       st.el.style.display = vis ? "" : "none";
       if (!vis) st.place = false;
     });
@@ -566,10 +605,10 @@ function calculerDisposition(W, H, tCentre, tPoles, arbres) {
   return { centre: c, poles: ps, items };
 }
 
-function elementsDuPole(i) {
+function elementsDuPole(i, fiches) {   // fiches : les mots des bulles sont dans la bulle (carte en étoile du mode sujet)
   const p = poles[i], res = [];
   p.sous.forEach((st, j) => {
-    if (sousVisible(i, j) || correction) res.push({ type: "sous", st, j, enfants: [...motsDe(i, j), ...fantomesDe(i, j)] });
+    if (sousVisible(i, j) || correction) res.push({ type: "sous", st, j, enfants: fiches ? [] : [...motsDe(i, j), ...fantomesDe(i, j)] });
   });
   [...motsDe(i, -1), ...fantomesDe(i, -1)].forEach(m => res.push({ type: "mot", m }));
   return res;
@@ -587,6 +626,7 @@ function rendreEtoile() {
   if (!W || !H0) return;
   carte.classList.toggle("dense", mots.filter(m => m.pole >= 0).length > 40);   // carte très remplie : tout un peu plus petit
   mots.forEach(m => {
+    if (SUJET && m.sous < 0 && m.el.parentNode !== carte) carte.appendChild(m.el);   // mot sorti d'une fiche
     if (m.pole >= 0) m.el.dataset.pole = m.pole;
     m.el.style.display = m.pole < 0 ? "none" : ""; if (m.pole < 0) m.place = false;
     m.el.classList.toggle("essentiel", estEssentiel(m));
@@ -594,7 +634,7 @@ function rendreEtoile() {
     m.el.classList.toggle("mineur", !estEssentiel(m) && !estPepite(m));
     m.el.classList.toggle("apres", !!m.apres);
   });
-  const arbres = poles.map((p, i) => elementsDuPole(i));
+  const arbres = poles.map((p, i) => elementsDuPole(i, SUJET));
   const tailles = arbres.map(lst => lst.map(it => it.type === "sous"
     ? { w: it.st.el.offsetWidth + 6, h: it.st.el.offsetHeight + 6,
         enfants: it.enfants.map(m => ({ w: m.el.offsetWidth + 6, h: m.el.offsetHeight + 6 })) }
@@ -677,7 +717,7 @@ function rendreListe(flash) {
     tete.className = "l-tete";
     if (p.trouve && p.drapeau) { tete.style.background = fondPole(p); tete.style.paddingBottom = "12px"; }
     tete.innerHTML = p.trouve ? `<span>${p.icone} ${p.nom}</span>${badgeHTML(i)}`
-                              : `<span>${p.indice || correction ? "? " + p.nom : "? Pôle à découvrir"}</span>`;
+                              : `<span>${p.indice || correction ? "? " + p.nom : (SUJET ? "? Partie à découvrir" : "? Pôle à découvrir")}</span>`;
     bloc.appendChild(tete);
     if (p.trouve || correction) {
       const barre = document.createElement("div");
@@ -690,7 +730,7 @@ function rendreListe(flash) {
         s.className = "l-sous" + (st.revele ? "" : " cache") + (st.essentiel && (st.revele || correction) ? " essentiel" : "");
         const t = document.createElement("div");
         t.className = "l-sous-titre";
-        t.textContent = st.revele ? "↳ " + st.nom : (correction ? "↳ " + st.nom + "  (nom à trouver)" : "↳ ?  (trouve le nom de ce groupe)");
+        t.textContent = SUJET ? "↳ " + nomAffiche(st) + (datesRestantes(i, j) && !correction ? "  ·  " + texteDates(datesRestantes(i, j)) : "") : st.revele ? "↳ " + st.nom : (correction ? "↳ " + st.nom + "  (nom à trouver)" : "↳ ?  (trouve le nom de ce groupe)");
         s.appendChild(t);
         const z = document.createElement("div");
         z.className = "l-mots";
@@ -717,8 +757,9 @@ function rendre(flash) {
   majFantomes();
   const nR = rangement.justes + rangement.faux;
   stats.textContent = `${nbMots()} mot${nbMots() > 1 ? "s" : ""} · ` +
-    (modeRanger ? "" : `${poles.filter(p => p.trouve).length}/${poles.length} pôles · `) +
-    `${nbBulles()}/${totBulles()} bulles · 🔑 ${essTrouves()}/${totalEss()}` + (nbPepites() ? ` · 💎 ${nbPepites()}` : "") +
+    (SUJET ? `${poles.filter(p => p.nomme).length}/${poles.length} parties · ${nbBulles()}/${totBulles()} idées · 🔑 idée + exemple ${essTrouves()}/${totalEss()}${poles.some((p, i) => datesPole(i).total) ? ` · 📅 ${poles.reduce((n, p, i) => n + datesPole(i).trouves, 0)}/${poles.reduce((n, p, i) => n + datesPole(i).total, 0)} dates` : ""}`
+      : (modeRanger ? "" : `${poles.filter(p => p.trouve).length}/${poles.length} pôles · `) +
+    `${nbBulles()}/${totBulles()} bulles · 🔑 ${essTrouves()}/${totalEss()}`) + (nbPepites() ? ` · 💎 ${nbPepites()}` : "") +
     ` · ★ ${totalEtoiles()}/${poles.length * 3}` + (nR ? ` · 🎯 ${rangement.justes}/${nR}` : "") +
     (phrases.length ? ` · 🔗 ${phrases.length}` : "");
   rendreBac();
@@ -751,9 +792,10 @@ function decouvrirPole(p) {
 // Messages de fin : à appeler après chaque ajout
 function bilanApres(avant) {
   if (!avant.fini && toutFini()) {
-    afficherMessage("🏆 Extraordinaire ! ★★★ partout et toutes les bulles sont nommées. Télécharge ta carte !", "ok"); celebrer();
+    afficherMessage(SUJET ? "🏆 Ton plan est complet : les parties, les idées et un exemple pour chacune. Passe à 🔗 Relier pour rédiger tes phrases !"
+      : "🏆 Extraordinaire ! ★★★ partout et toutes les bulles sont nommées. Télécharge ta carte !", "ok"); celebrer();
   } else if (!avant.tousUn && poles.every((p, i) => etoiles(i) >= 1)) {
-    afficherMessage("🏅 Bravo ! Tu as au moins ★ dans chaque pôle. Vise maintenant ★★★ partout !", "ok"); celebrer();
+    afficherMessage(`🏅 Bravo ! Tu as au moins ★ dans chaque ${SUJET ? "partie" : "pôle"}. Vise maintenant ★★★ partout !`, "ok"); celebrer();
   }
 }
 const etatAvant = () => ({ fini: toutFini(), tousUn: poles.every((p, i) => etoiles(i) >= 1) });
@@ -769,6 +811,7 @@ function analyser(brut) {
   const cle = normaliser(brut);
   if (!cle) return null;
   const r = trouver(brut);
+  if (r && r.best.type === "partie") return { type: "partie", brut, pole: r.best.pole, texte: brut, poles: [r.best.pole] };
   // nom d'un sous-thème (bulle)
   if (r && r.best.type === "reveler") {
     const nonRev = r.revs.filter(c => !poles[c.pole].sous[c.sous].revele);
@@ -822,6 +865,14 @@ function ajouter() {
 // Place le mot (ou dévoile la bulle). prefixe : verdict du mode « je range » ; poleForce : pôle choisi pour un mot inconnu
 function executer(a, prefixe = "", poleForce = null) {
   const avant = etatAvant();
+  if (a.type === "partie") {
+    const p = poles[a.pole];
+    p.nomme = true; decouvrirPole(p); animer(p.el);
+    afficherMessage(`🔓 Titre trouvé : « ${p.nom} ». Il te faut ses idées, chacune avec un exemple.`, "ok");
+    rendre({ pole: a.pole, sous: -1 });
+    bilanApres(avant);
+    return;
+  }
   if (a.type === "reveler") {
     const p = poles[a.cible.pole], st = p.sous[a.cible.sous];
     if (a.faute) noterFaute(a.brut, a.cible.e.texte, a.faute.type);
@@ -830,7 +881,9 @@ function executer(a, prefixe = "", poleForce = null) {
     const nouveauPole = decouvrirPole(p);
     animer(st.el);
     const eApres = etoiles(a.cible.pole);
-    afficherMessage(prefixe + `🔓 Bulle trouvée : « ${st.nom} » (${p.nom})` +
+    if (SUJET) afficherMessage(`🔓 Idée trouvée : « ${st.nom} ». ` +
+      (st.essentiel ? "Idée + exemple : 🔑 gagnée !" : "Illustre-la maintenant par un exemple (un nom, une date, une loi…)."), "ok");
+    else afficherMessage(prefixe + `🔓 Bulle trouvée : « ${st.nom} » (${p.nom})` +
       (nouveauPole ? " — nouveau pôle découvert !" : "") +
       (eApres > eAvant ? ` ${NIVEAUX[eApres]}` : "") +
       (motsDe(a.cible.pole, a.cible.sous).length ? "" : " Trouve maintenant des mots qui vont dedans."), "ok");
@@ -865,12 +918,15 @@ function executer(a, prefixe = "", poleForce = null) {
     const chemin = `${p.icone} ${p.nom}` + (st ? ` › ${nomSous(st)}` : "");
     const eApres = etoiles(pole);
     if (decouvrirPole(p)) {
-      afficherMessage(`🎉 Nouveau pôle découvert : ${p.icone} ${p.nom} !` + (nouvelleBulle ? " Une bulle « ? » est apparue : trouve son nom !" : ""), "ok");
+      afficherMessage(SUJET
+        ? `🎉 « ${texte} » fait apparaître une partie : trouve son titre` + (nouvelleBulle ? ", et l'idée que cet exemple illustre !" : " !")
+        : `🎉 Nouveau pôle découvert : ${p.icone} ${p.nom} !` + (nouvelleBulle ? " Une bulle « ? » est apparue : trouve son nom !" : ""), "ok");
     } else if (eApres > eAvant) {
       const ep = essPole(pole);
-      afficherMessage(`${NIVEAUX[eApres]} « ${p.nom} » : ` + (ep.total ? `${ep.trouves}/${ep.total} idées essentielles 🔑.` : `${nbDans(pole)} mots.`), "ok");
+      afficherMessage(`${NIVEAUX[eApres]} « ${p.nom} » : ` + (ep.total ? `${ep.trouves}/${ep.total} ${SUJET ? "idées avec leur exemple" : "idées essentielles"} 🔑.` : `${nbDans(pole)} mots.`), "ok");
     } else if (nouvelleBulle) {
-      afficherMessage(`❓ « ${texte} » → ${chemin} : une bulle mystère est apparue, quel est son nom ?`, "info");
+      afficherMessage(SUJET ? `❓ « ${texte} » est un exemple… mais de quelle idée ? Écris-la.`
+        : `❓ « ${texte} » → ${chemin} : une bulle mystère est apparue, quel est son nom ?`, "info");
     } else {
       afficherMessage(`✅ « ${texte} » → ${chemin}`, "ok");
     }
@@ -1243,8 +1299,9 @@ modalRelier.addEventListener("click", e => { if (e.target === modalRelier) modal
 // position (sur la carte en étoile) d'un mot relié
 function posMot(ref) {
   const m = mots.find(x => x.pole === ref.pole && x.cle === ref.cle) || mots.find(x => x.cle === ref.cle && x.pole >= 0);
-  if (!m || !m.el || m.el.style.display === "none" || !m.el.style.left) return null;
-  return { x: parseFloat(m.el.style.left), y: parseFloat(m.el.style.top) };
+  const el = m && SUJET && m.sous >= 0 ? poles[m.pole].sous[m.sous].el : m && m.el;   // mode sujet : le mot est dans la fiche de son idée
+  if (!el || el.style.display === "none" || !el.style.left) return null;
+  return { x: parseFloat(el.style.left), y: parseFloat(el.style.top) };
 }
 function svgLiensPhrases() {
   let h = "";
@@ -1328,6 +1385,7 @@ function debut(s) {
 }
 function indiceResolu(c) {
   if (!c) return true;
+  if (c.type === "partie") return poles[c.i].nomme;
   if (c.type === "bulle") return poles[c.i].sous[c.j].revele;
   return groupeTrouve(c.groupe, c.i);
 }
@@ -1336,8 +1394,11 @@ function choisirCible() {
   const bulles = [];
   poles.forEach((p, i) => p.sous.forEach((st, j) => { if (!st.revele && motsDe(i, j).length) bulles.push({ i, j }); }));
   if (bulles.length) { const b = auHasard(bulles); return { type: "bulle", i: b.i, j: b.j }; }
+  // 1 bis) mode sujet : une partie apparue dont le titre reste à trouver
+  const sansTitre = poles.map((p, i) => i).filter(i => poles[i].trouve && !poles[i].nomme);
+  if (sansTitre.length) return { type: "partie", i: auHasard(sansTitre) };
   // 2) une idée d'un pôle qui n'a pas encore ★★★ (pôles non découverts d'abord, puis les moins avancés)
-  const candidats = poles.map((p, i) => ({ p, i })).filter(o => etoiles(o.i) < 3);
+  const candidats = poles.map((p, i) => ({ p, i })).filter(o => etoiles(o.i) < 3 || datesPole(o.i).trouves < datesPole(o.i).total);
   let pool;
   if (candidats.length) {
     const nonTrouves = candidats.filter(o => !o.p.trouve);
@@ -1356,6 +1417,10 @@ function choisirCible() {
   p.sous.forEach(st => st.entrees.forEach(x => libres.push({ ...x, st })));
   const nonTrouve = x => x.texte === x.groupe.nom && !x.groupe.pepite && !groupeTrouve(x.groupe, i) && !/mans/.test(x.texte);
   let choix = libres.filter(nonTrouve);
+  if (SUJET) {
+    const besoin = choix.filter(x => x.st && x.groupe.essentiel && !x.st.essentiels.some(g => groupeTrouve(g, i)));
+    choix = besoin.length ? besoin : choix.filter(x => x.st && x.type === "date");
+  }
   if (!choix.length) return bullesEssPole.length ? { type: "bulleCachee", i, j: bullesEssPole[0].j } : null;
   // priorité : idées 🔑 avec une définition, puis idées 🔑, puis mots précis (personnes, dates…)
   const essDef = choix.filter(x => x.groupe.essentiel && definitionDe(x.texte, x.groupe.textes));
@@ -1376,12 +1441,18 @@ $("indice").onclick = e => {
   const c = indiceEnCours, p = poles[c.i], n = c.niveau;
   suivi.indices++; if (n === 3) suivi.reponses++;
   const suite = n === 1 ? "  (Bloqué ? Reclique sur 💡 pour un indice plus facile.)" : n === 2 ? "  (Reclique pour avoir la réponse.)" : "";
-  if (c.type === "bulle" || c.type === "bulleCachee") {
+  if (c.type === "partie") {
+    const vus = [...p.sous.filter(st => st.revele).map(st => st.nom), ...motsDe(c.i).map(m => m.texte)].slice(0, 4).join(", ");
+    afficherMessage(n === 3
+      ? `💡 Réponse : « ${p.vraiNom} ». Écris-le pour donner son titre à la partie !`
+      : `💡 Quel titre donner à la partie ${c.i + 1}, qui réunit : ${vus} ?${p.aide ? " Indice : " + p.aide : ""}${n === 2 ? " " + debut(p.vraiNom) : ""}${suite}`, "info");
+    rendre();
+  } else if (c.type === "bulle" || c.type === "bulleCachee") {
     const st = p.sous[c.j];
     const ex = motsDe(c.i, c.j).slice(0, 3).map(m => m.texte).join(", ");
     const def = definitionDe(st.nom);
     const q = c.type === "bulle"
-      ? `💡 Dans « ${p.nom} », comment s'appelle le groupe qui réunit : ${ex} ?`
+      ? (SUJET ? `💡 Quelle idée est illustrée par : ${ex} ?` : `💡 Dans « ${p.nom} », comment s'appelle le groupe qui réunit : ${ex} ?`)
       : `💡 Dans « ${p.nom} », il manque un grand thème 🔑.`;
     afficherMessage(n === 3
       ? `💡 Réponse : « ${st.nom} ». Écris-le pour l'ajouter à ta carte !`
@@ -1418,7 +1489,7 @@ btnReset.onclick = e => {
   suivi.essais++;
   correction = false; etiquette($("corriger"), "✅", "Correction", "Corriger");
   poles.forEach(p => {
-    p.trouve = false; p.indice = false; p.el.classList.remove("anim");
+    p.trouve = false; p.indice = false; p.nomme = !SUJET; p.el.classList.remove("anim");
     p.sous.forEach(st => { st.revele = false; st.place = false; st.el.classList.remove("anim"); });
   });
   if (modeRanger) poles.forEach(p => p.trouve = true);
@@ -1453,8 +1524,9 @@ btnCorr.onclick = e => {
 function afficherCorrection() {
   const a = scoreAvant, z = $("corrContenu");
   let h = `<p class="corr-score"><b>Ton score avant la correction :</b> ★ ${a.etoiles}/${poles.length * 3} · ` +
-    `🔑 ${a.ess}/${totalEss()} idées essentielles · ${a.bulles}/${totBulles()} bulles · ${a.mots} mots</p>` +
-    `<p style="font-size:13.5px;margin:0 0 6px">Voici les <b>idées essentielles 🔑</b> et les <b>noms de bulles</b> qui manquent encore. ` +
+    (SUJET ? `🔑 ${a.ess}/${totalEss()} idées avec leur exemple · ${a.bulles}/${totBulles()} idées · ${a.mots} mots</p>`
+      : `🔑 ${a.ess}/${totalEss()} idées essentielles · ${a.bulles}/${totBulles()} bulles · ${a.mots} mots</p>`) +
+    `<p style="font-size:13.5px;margin:0 0 6px">Voici ${SUJET ? "les <b>titres</b>, les <b>idées</b> et les <b>exemples</b>" : "les <b>idées essentielles 🔑</b> et les <b>noms de bulles</b>"} qui manquent encore. ` +
     `Elles apparaissent sur ta carte en <i>gris pointillé</i>. Recopie-les pour compléter ta carte !</p>`;
   const manq = calculerManquants();
   poles.forEach((p, i) => {
@@ -1464,9 +1536,10 @@ function afficherCorrection() {
     p.sous.forEach((st, j) => {
       const l = manq.filter(f => f.pole === i && f.sous === j).map(f => f.texte);
       if (!st.revele || l.length)
-        lignes.push(`<p>↳ <b>${st.essentiel ? "🔑 " : ""}${st.nom}</b>${st.revele ? "" : " <i>(nom de bulle à trouver)</i>"}${l.length ? " : 🔑 " + l.join(", ") : ""}</p>`);
+        lignes.push(`<p>↳ <b>${st.essentiel ? "🔑 " : ""}${st.nom}</b>${st.revele ? "" : " <i>(" + (SUJET ? "idée" : "nom de bulle") + " à trouver)</i>"}${l.length ? (SUJET ? " → il manque : " : " : 🔑 ") + l.join(", ") : ""}</p>`);
     });
-    h += `<div class="corr-pole" style="--c:${p.couleur}"><h4>${p.icone} ${p.nom}${p.trouve ? "" : " <i>(pôle non découvert)</i>"}</h4>` +
+    h += `<div class="corr-pole" style="--c:${p.couleur}"><h4>${p.icone} ${p.nom}${p.trouve || SUJET ? "" : " <i>(pôle non découvert)</i>"}</h4>` +
+      (SUJET && !p.nomme ? `<p><i>Titre de la partie à trouver.</i></p>` : "") +
       (lignes.length ? lignes.join("") : `<p class="corr-ok">✔ Rien d'essentiel ne manque, bravo !</p>`) + `</div>`;
   });
   z.innerHTML = h;
@@ -1525,11 +1598,12 @@ function genererImage() {
   ctx.fillStyle = "#fbf9f4"; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = "#1f2a44"; ctx.fillRect(0, 0, W, HT);
   ctx.fillStyle = "#fff"; ctx.font = `800 36px ${POL}`; ctx.textBaseline = "middle";
-  ctx.fillText(`Carte mentale — ${CONFIG.titre}`, 36, 44);
+  ctx.fillText(`Vide ta tête — ${CONFIG.titre}`, 36, 44);
   ctx.font = `500 22px ${POL}`;
   ctx.fillText(`${prenom ? prenom + " — " : ""}${new Date().toLocaleDateString("fr-FR")} — ${nbMots()} mots — ` +
-    `${poles.filter(p => p.trouve).length}/${poles.length} pôles — ${nbBulles()}/${totBulles()} bulles — ` +
-    `🔑 ${essTrouves()}/${totalEss()} idées essentielles — 💎 ${nbPepites()} pépites — ★ ${totalEtoiles()}/${poles.length * 3}`, 36, 88);
+    (SUJET ? `${poles.filter(p => p.nomme).length}/${poles.length} titres de parties — ${nbBulles()}/${totBulles()} idées — 🔑 ${essTrouves()}/${totalEss()} idées avec exemple`
+      : `${poles.filter(p => p.trouve).length}/${poles.length} pôles — ${nbBulles()}/${totBulles()} bulles — ` +
+    `🔑 ${essTrouves()}/${totalEss()} idées essentielles — 💎 ${nbPepites()} pépites`) + ` — ★ ${totalEtoiles()}/${poles.length * 3}`, 36, 88);
   // 3e ligne : historique (indices, essais, rangement, phrases, score avant correction)
   const nR = rangement.justes + rangement.faux, morceaux = [];
   morceaux.push(`💡 ${suivi.indices} indice${suivi.indices > 1 ? "s" : ""}` + (suivi.reponses ? ` (dont ${suivi.reponses} réponse${suivi.reponses > 1 ? "s" : ""} donnée${suivi.reponses > 1 ? "s" : ""})` : ""));
@@ -1541,7 +1615,7 @@ function genererImage() {
   ctx.fillText(morceaux.join(" — "), 36, 126, W - 72);
   }
   const libSous = st => (st.essentiel && (st.revele || correction) ? "🔑 " : "") + nomAffiche(st);
-  const libMot = m => (!m.fantome && estEssentiel(m) ? "🔑 " : "") + (!m.fantome && estPepite(m) ? "💎 " : "") + (m.nonVerifie ? "📌 " : "") + m.texte;
+  const libMot = m => (!SUJET && !m.fantome && estEssentiel(m) ? "🔑 " : "") + (!m.fantome && estPepite(m) ? "💎 " : "") + (m.nonVerifie ? "📌 " : "") + m.texte;
   const posImg = new Map();   // position de chaque mot sur l'image (pour les liens 🔗)
   const F_MIN = `500 18px ${POL}`;
   const fontMot = m => m.fantome ? F_FANT : (estEssentiel(m) ? F_ESS : (estPepite(m) ? `700 22px ${POL}` : F_MIN));
@@ -1684,7 +1758,7 @@ $("dl").onclick = () => {
   const a = document.createElement("a");
   a.href = apercu.src;
   const nom = (prenom || "eleve").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-");
-  a.download = `carte-mentale-${CONFIG.fichier || "carte"}-${nom}.png`;
+  a.download = `vide-ta-tete-${CONFIG.fichier || "carte"}-${nom}.png`;
   document.body.appendChild(a); a.click(); a.remove();
 };
 $("fermer").onclick = () => modal.close();
