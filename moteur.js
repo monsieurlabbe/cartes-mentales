@@ -767,6 +767,28 @@ function rendre(flash) {
   mots.forEach(m => m.nouveau = false);
   rendreOrtho(); rendrePhrases();
   sauvegarder();
+  noterMemoireVive();
+}
+
+/* ---------- Mémoire vive : chaque paire idée + exemple trouvée est notée dans le carnet commun du site ----------
+   Même adresse (monsieurlabbe.github.io) = même carnet : la jauge de l'idée monte dans Mémoire vive.
+   Seules les paires trouvées pendant cette visite comptent (pas celles qu'on retrouve en rouvrant sa carte). */
+const PAGE_MV = location.pathname.split("/").pop().replace(/\.html$/, "");
+let pairesVues = null;
+function noterMemoireVive() {
+  if (!SUJET) return;
+  const cles = [];
+  poles.forEach((p, i) => p.sous.forEach((st, j) => { if (paireOk(i, j)) cles.push(`vtt|${PAGE_MV}|${CONFIG.titre}|${st.nom}`); }));
+  if (!pairesVues) { pairesVues = new Set(cles); return; }      // premier affichage : carte restaurée, rien à noter
+  for (const k of cles) if (!pairesVues.has(k)) {
+    pairesVues.add(k);
+    if (window.MV) MV.noter(k, true, true);                       // réponse tapée au clavier
+  }
+}
+if (SUJET) {
+  const s = document.createElement("script");
+  s.src = "https://monsieurlabbe.github.io/revision/suivi.js";   // le carnet de Mémoire vive (absent hors ligne : rien n'est noté)
+  document.head.appendChild(s);
 }
 
 function verifierMode() {
